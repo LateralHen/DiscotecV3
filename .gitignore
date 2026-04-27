@@ -1,0 +1,31 @@
+# Binari e file di build (NON committare mai gli eseguibili!)
+build/bin/
+bin/
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+
+# Dipendenze (si scaricano con go mod tidy o npm install)
+vendor/
+frontend/node_modules/
+frontend/dist/
+
+# File generati da Wails (Opzionale: alcuni preferiscono committarli, 
+# ma se lavori da solo puoi tenerli per coerenza)
+# frontend/wailsjs/
+
+# Configurazione IDE e varie
+.vscode/
+.idea/
+.DS_Store
+*.log
+
+# Database e segreti (Fondamentale!)
+*.db
+*.sqlite
+.env
+
+# AI
+CLAUDE.md

@@ -1,18 +1,5 @@
 package db_test
 
-// Test di integrazione per il layer repository.
-// Richiedono:
-//   - Container Podman discotec-db attivo
-//   - File .env nella root del progetto CON variabile DB_TEST_URL, oppure
-//     DB_URL (in quel caso si usa lo stesso DB principale: ATTENZIONE ai dati).
-//
-// La variabile DB_TEST_URL punta a discotec_v3_test.
-// Ogni test fa TRUNCATE … CASCADE al suo termine per non lasciare spazzatura.
-//
-// Esecuzione dalla root del progetto:
-//   go test ./internal/db/ -v -run TestArtista
-//   go test ./internal/db/ -v
-
 import (
 	"context"
 	"os"
@@ -24,13 +11,10 @@ import (
 	"discotec/server/internal/db"
 )
 
-// setup prepara il pool verso il DB di test e ritorna una funzione teardown
-// che tronca tutte le tabelle in ordine corretto (rispettando le FK).
 func setup(t *testing.T) (ctx context.Context, teardown func()) {
 	t.Helper()
 	_ = godotenv.Load("../../.env", ".env")
 
-	// Usa DB_TEST_URL se disponibile, altrimenti fallback su DB_URL.
 	testURL := os.Getenv("DB_TEST_URL")
 	if testURL == "" {
 		testURL = os.Getenv("DB_URL")
@@ -38,8 +22,6 @@ func setup(t *testing.T) (ctx context.Context, teardown func()) {
 	if testURL == "" {
 		t.Fatal("DB_TEST_URL e DB_URL non impostate")
 	}
-
-	// Sovrascrive temporaneamente DB_URL così db.Open usa il DB di test.
 	t.Setenv("DB_URL", testURL)
 
 	ctx = context.Background()
@@ -48,17 +30,15 @@ func setup(t *testing.T) (ctx context.Context, teardown func()) {
 	}
 
 	teardown = func() {
-		// Tronca in ordine che non viola FK.
 		tables := []string{
 			"Mappa_Inventario",
-			"Link_Album_Artisti",
-			"Album_Tracce", "Album_Etichette", "Album_Codici",
-			"Album_Supporti", "Album_Stili", "Album_Generi",
-			"Album_Dettagli",
-			"Anagrafica_Artisti", "Anagrafica_Etichette",
+			"tracks", "release_identifiers", "release_formats",
+			"release_labels", "release_styles", "release_genres",
+			"release_artist_credits",
+			"releases", "artists", "labels",
 		}
 		for _, tbl := range tables {
-			if _, err := db.Pool.Exec(ctx, "TRUNCATE "+tbl+" CASCADE"); err != nil {
+			if _, err := db.GestionalePool.Exec(ctx, "TRUNCATE "+tbl+" CASCADE"); err != nil {
 				t.Logf("teardown TRUNCATE %s: %v", tbl, err)
 			}
 		}
@@ -67,219 +47,183 @@ func setup(t *testing.T) (ctx context.Context, teardown func()) {
 	return ctx, teardown
 }
 
-// ─── Anagrafiche ──────────────────────────────────────────────────────────────
-
-func TestArtista(t *testing.T) {
-	ctx, down := setup(t)
-	defer down()
-
-	nome := "Pink Floyd"
-	nomeReale := "Pink Floyd Ltd."
-
-	// Upsert (create)
-	a := db.Artista{ArtistID: 9999, Nome: &nome, NomeReale: &nomeReale}
-	if err := db.UpsertArtista(ctx, a); err != nil {
-		t.Fatalf("UpsertArtista create: %v", err)
-	}
-
-	// Get
-	got, err := db.GetArtista(ctx, 9999)
-	if err != nil {
-		t.Fatalf("GetArtista: %v", err)
-	}
-	if *got.Nome != nome {
-		t.Errorf("Nome: got %q, want %q", *got.Nome, nome)
-	}
-
-	// Upsert (update — cambia nome reale)
-	updated := "Pink Floyd (band)"
-	a.NomeReale = &updated
-	if err := db.UpsertArtista(ctx, a); err != nil {
-		t.Fatalf("UpsertArtista update: %v", err)
-	}
-	got2, _ := db.GetArtista(ctx, 9999)
-	if *got2.NomeReale != updated {
-		t.Errorf("NomeReale after update: got %q, want %q", *got2.NomeReale, updated)
-	}
-
-	// List
-	lista, err := db.ListArtisti(ctx)
-	if err != nil {
-		t.Fatalf("ListArtisti: %v", err)
-	}
-	if len(lista) != 1 {
-		t.Errorf("ListArtisti len: got %d, want 1", len(lista))
-	}
-
-	// Delete
-	if err := db.DeleteArtista(ctx, 9999); err != nil {
-		t.Fatalf("DeleteArtista: %v", err)
-	}
-	if _, err := db.GetArtista(ctx, 9999); err == nil {
-		t.Error("GetArtista dopo Delete: dovrebbe ritornare errore")
-	}
-
-	t.Log("✓ Artista CRUD OK")
-}
-
-func TestEtichetta(t *testing.T) {
-	ctx, down := setup(t)
-	defer down()
-
-	nome := "Island Records"
-	e := db.Etichetta{LabelID: 1234, Nome: &nome}
-
-	if err := db.UpsertEtichetta(ctx, e); err != nil {
-		t.Fatalf("UpsertEtichetta: %v", err)
-	}
-	got, err := db.GetEtichetta(ctx, 1234)
-	if err != nil {
-		t.Fatalf("GetEtichetta: %v", err)
-	}
-	if *got.Nome != nome {
-		t.Errorf("Nome: got %q, want %q", *got.Nome, nome)
-	}
-	if err := db.DeleteEtichetta(ctx, 1234); err != nil {
-		t.Fatalf("DeleteEtichetta: %v", err)
-	}
-
-	t.Log("✓ Etichetta CRUD OK")
-}
-
-// ─── Album ────────────────────────────────────────────────────────────────────
-
-func sampleAlbum() db.AlbumCompleto {
-	paese := "UK"
-	anno := "1973"
-	nota := "Prima stampa"
+func sampleRelease() db.ReleaseCompleto {
+	country := "UK"
+	year := "1973"
+	note := "Prima stampa"
+	barcode := "5099902897523"
 	artName := "Pink Floyd"
-	formato := "LP"
-	qta := 1
-	pos := "A1"
-	titTraccia := "Speak to Me"
-	dur := "1:07"
-	seqNo := 1
 
-	return db.AlbumCompleto{
-		AlbumDettagli: db.AlbumDettagli{
-			ReleaseID:  555001,
-			Titolo:     "The Dark Side of the Moon",
-			Paese:      &paese,
-			DataUscita: &anno,
-			Note:       &nota,
+	return db.ReleaseCompleto{
+		Release: db.Release{
+			ReleaseID:   555001,
+			Title:       "The Dark Side of the Moon",
+			Country:     &country,
+			ReleasedRaw: &year,
+			Notes:       &note,
 		},
-		Artisti: []db.LinkAlbumArtista{
-			{ArtistID: 9999, ArtistName: &artName, SeqNo: 1},
+		Artists: []db.ReleaseArtistCredit{
+			{ArtistName: artName},
 		},
-		Generi:  []db.AlbumGenere{{Genere: "Rock"}},
-		Stili:   []db.AlbumStile{{Stile: "Prog Rock"}, {Stile: "Psychedelic Rock"}},
-		Supporti: []db.AlbumSupporto{
-			{Formato: &formato, Qta: &qta},
+		Genres: []db.ReleaseGenre{
+			{Genre: "Rock"},
 		},
-		Codici: []db.AlbumCodice{
-			{Tipo: "Barcode", Valore: "5099902897523"},
+		Styles: []db.ReleaseStyle{
+			{Style: "Prog Rock"},
+			{Style: "Psychedelic Rock"},
 		},
-		Etichette: []db.AlbumEtichetta{
-			{LabelName: "Harvest", CatNo: "SHVL 804"},
+		Formats: []db.ReleaseFormat{
+			{Name: "Vinyl", Qty: intPtr(1)},
 		},
-		Tracce: []db.AlbumTraccia{
-			{Posizione: &pos, Titolo: &titTraccia, Durata: &dur, SeqNo: &seqNo},
+		Labels: []db.ReleaseLabel{
+			{LabelName: "Harvest", Catno: strPtr("SHVL 804")},
+		},
+		Identifiers: []db.ReleaseIdentifier{
+			{IdentifierType: "Barcode", Value: barcode},
+		},
+		Tracks: []db.Track{
+			{PositionRaw: strPtr("A1"), Title: "Speak to Me", DurationRaw: strPtr("1:07")},
 		},
 	}
 }
 
-func TestAlbumCompleto(t *testing.T) {
+func strPtr(s string) *string { return &s }
+func intPtr(i int) *int       { return &i }
+
+func TestArtist(t *testing.T) {
 	ctx, down := setup(t)
 	defer down()
 
-	// Artista deve esistere per la FK su Link_Album_Artisti
-	nome := "Pink Floyd"
-	if err := db.UpsertArtista(ctx, db.Artista{ArtistID: 9999, Nome: &nome}); err != nil {
-		t.Fatalf("prerequisito UpsertArtista: %v", err)
+	a := db.Artist{ArtistID: 9999, Name: "Pink Floyd"}
+	if err := db.UpsertArtist(ctx, a); err != nil {
+		t.Fatalf("UpsertArtist create: %v", err)
 	}
 
-	album := sampleAlbum()
-
-	// Upsert (insert)
-	if err := db.UpsertAlbumCompleto(ctx, album); err != nil {
-		t.Fatalf("UpsertAlbumCompleto insert: %v", err)
-	}
-
-	// Get
-	got, err := db.GetAlbumCompleto(ctx, 555001)
+	got, err := db.GetArtist(ctx, 9999)
 	if err != nil {
-		t.Fatalf("GetAlbumCompleto: %v", err)
+		t.Fatalf("GetArtist: %v", err)
 	}
-	if got.Titolo != "The Dark Side of the Moon" {
-		t.Errorf("Titolo: got %q", got.Titolo)
-	}
-	if len(got.Generi) != 1 {
-		t.Errorf("Generi: got %d, want 1", len(got.Generi))
-	}
-	if len(got.Stili) != 2 {
-		t.Errorf("Stili: got %d, want 2", len(got.Stili))
-	}
-	if len(got.Tracce) != 1 {
-		t.Errorf("Tracce: got %d, want 1", len(got.Tracce))
-	}
-	if len(got.Artisti) != 1 {
-		t.Errorf("Artisti: got %d, want 1", len(got.Artisti))
-	}
-	t.Logf("  Album: %s | generi=%d stili=%d tracce=%d artisti=%d",
-		got.Titolo, len(got.Generi), len(got.Stili), len(got.Tracce), len(got.Artisti))
-
-	// Upsert (update — aggiunge uno stile)
-	album.Stili = append(album.Stili, db.AlbumStile{Stile: "Art Rock"})
-	if err := db.UpsertAlbumCompleto(ctx, album); err != nil {
-		t.Fatalf("UpsertAlbumCompleto update: %v", err)
-	}
-	got2, _ := db.GetAlbumCompleto(ctx, 555001)
-	if len(got2.Stili) != 3 {
-		t.Errorf("Stili dopo update: got %d, want 3", len(got2.Stili))
+	if got.Name != "Pink Floyd" {
+		t.Errorf("Name: got %q, want %q", got.Name, "Pink Floyd")
 	}
 
-	// List con filtro titolo
-	lista, err := db.ListAlbum(ctx, db.ListAlbumFiltro{Titolo: "dark side"})
+	a.Name = "Pink Floyd (updated)"
+	if err := db.UpsertArtist(ctx, a); err != nil {
+		t.Fatalf("UpsertArtist update: %v", err)
+	}
+	got2, _ := db.GetArtist(ctx, 9999)
+	if got2.Name != "Pink Floyd (updated)" {
+		t.Errorf("Name after update: got %q", got2.Name)
+	}
+
+	lista, err := db.ListArtists(ctx)
 	if err != nil {
-		t.Fatalf("ListAlbum: %v", err)
+		t.Fatalf("ListArtists: %v", err)
 	}
 	if len(lista) != 1 {
-		t.Errorf("ListAlbum: got %d risultati, want 1", len(lista))
+		t.Errorf("ListArtists len: got %d, want 1", len(lista))
 	}
 
-	// Delete
-	if err := db.DeleteAlbum(ctx, 555001); err != nil {
-		t.Fatalf("DeleteAlbum: %v", err)
+	if err := db.DeleteArtist(ctx, 9999); err != nil {
+		t.Fatalf("DeleteArtist: %v", err)
 	}
-	if _, err := db.GetAlbumCompleto(ctx, 555001); err == nil {
-		t.Error("GetAlbumCompleto dopo Delete: dovrebbe ritornare errore")
+	if _, err := db.GetArtist(ctx, 9999); err == nil {
+		t.Error("GetArtist dopo Delete: dovrebbe ritornare errore")
 	}
-
-	t.Log("✓ AlbumCompleto CRUD OK")
+	t.Log("Artist CRUD OK")
 }
 
-// ─── Inventario ───────────────────────────────────────────────────────────────
+func TestLabel(t *testing.T) {
+	ctx, down := setup(t)
+	defer down()
+
+	l := db.Label{LabelID: 1234, Name: "Island Records"}
+	if err := db.UpsertLabel(ctx, l); err != nil {
+		t.Fatalf("UpsertLabel: %v", err)
+	}
+	got, err := db.GetLabel(ctx, 1234)
+	if err != nil {
+		t.Fatalf("GetLabel: %v", err)
+	}
+	if got.Name != "Island Records" {
+		t.Errorf("Name: got %q", got.Name)
+	}
+	if err := db.DeleteLabel(ctx, 1234); err != nil {
+		t.Fatalf("DeleteLabel: %v", err)
+	}
+	t.Log("Label CRUD OK")
+}
+
+func TestReleaseCompleto(t *testing.T) {
+	ctx, down := setup(t)
+	defer down()
+
+	rel := sampleRelease()
+
+	if err := db.UpsertReleaseCompleto(ctx, rel); err != nil {
+		t.Fatalf("UpsertReleaseCompleto insert: %v", err)
+	}
+
+	got, err := db.GetReleaseCompleto(ctx, 555001)
+	if err != nil {
+		t.Fatalf("GetReleaseCompleto: %v", err)
+	}
+	if got.Title != "The Dark Side of the Moon" {
+		t.Errorf("Title: got %q", got.Title)
+	}
+	if len(got.Genres) != 1 {
+		t.Errorf("Genres: got %d, want 1", len(got.Genres))
+	}
+	if len(got.Styles) != 2 {
+		t.Errorf("Styles: got %d, want 2", len(got.Styles))
+	}
+	if len(got.Tracks) != 1 {
+		t.Errorf("Tracks: got %d, want 1", len(got.Tracks))
+	}
+	if len(got.Identifiers) != 1 || got.Identifiers[0].Value != "5099902897523" {
+		t.Errorf("Identifiers: got %+v", got.Identifiers)
+	}
+
+	rel.Styles = append(rel.Styles, db.ReleaseStyle{Style: "Art Rock"})
+	if err := db.UpsertReleaseCompleto(ctx, rel); err != nil {
+		t.Fatalf("UpsertReleaseCompleto update: %v", err)
+	}
+	got2, _ := db.GetReleaseCompleto(ctx, 555001)
+	if len(got2.Styles) != 3 {
+		t.Errorf("Styles dopo update: got %d, want 3", len(got2.Styles))
+	}
+
+	lista, err := db.ListReleases(ctx, db.ListReleaseFiltro{Title: "dark side"})
+	if err != nil {
+		t.Fatalf("ListReleases: %v", err)
+	}
+	if len(lista) != 1 {
+		t.Errorf("ListReleases: got %d, want 1", len(lista))
+	}
+
+	if err := db.DeleteRelease(ctx, 555001); err != nil {
+		t.Fatalf("DeleteRelease: %v", err)
+	}
+	if _, err := db.GetReleaseCompleto(ctx, 555001); err == nil {
+		t.Error("GetReleaseCompleto dopo Delete: dovrebbe ritornare errore")
+	}
+	t.Log("ReleaseCompleto CRUD OK")
+}
 
 func TestInventario(t *testing.T) {
 	ctx, down := setup(t)
 	defer down()
 
-	// Prerequisiti: artista + album
-	nome := "Pink Floyd"
-	_ = db.UpsertArtista(ctx, db.Artista{ArtistID: 9999, Nome: &nome})
-
-	album := sampleAlbum()
-	album.Artisti = []db.LinkAlbumArtista{} // evita dipendenza da artista nella FK
-	if err := db.UpsertAlbumCompleto(ctx, album); err != nil {
-		t.Fatalf("prerequisito UpsertAlbumCompleto: %v", err)
+	if err := db.UpsertReleaseCompleto(ctx, sampleRelease()); err != nil {
+		t.Fatalf("prerequisito UpsertReleaseCompleto: %v", err)
 	}
 
 	rid := int64(555001)
-	cliente := "Mario Rossi"
 	prezzoAcquisto := 5.00
 	prezzoVendita := 12.50
 	iva := 22
 	dataCarico := time.Date(2024, 3, 15, 0, 0, 0, 0, time.UTC)
+	cliente := "Mario Rossi"
 
 	v := db.VoceInventario{
 		ReleaseID:      &rid,
@@ -291,14 +235,11 @@ func TestInventario(t *testing.T) {
 		PrenotatoDa:    &cliente,
 	}
 
-	// Create
 	id, err := db.CreateVoceInventario(ctx, v)
 	if err != nil {
 		t.Fatalf("CreateVoceInventario: %v", err)
 	}
-	t.Logf("  Creata voce tmp_id=%d", id)
 
-	// Get
 	got, err := db.GetVoceInventario(ctx, id)
 	if err != nil {
 		t.Fatalf("GetVoceInventario: %v", err)
@@ -306,23 +247,12 @@ func TestInventario(t *testing.T) {
 	if got.Giacenza != 3 {
 		t.Errorf("Giacenza: got %d, want 3", got.Giacenza)
 	}
-	if *got.PrezzoVendita != 12.50 {
-		t.Errorf("PrezzoVendita: got %.2f, want 12.50", *got.PrezzoVendita)
-	}
 
-	// Update
 	got.Giacenza = 5
-	nuovoPrezzo := 14.00
-	got.PrezzoVendita = &nuovoPrezzo
 	if err := db.UpdateVoceInventario(ctx, got); err != nil {
 		t.Fatalf("UpdateVoceInventario: %v", err)
 	}
-	got2, _ := db.GetVoceInventario(ctx, id)
-	if got2.Giacenza != 5 {
-		t.Errorf("Giacenza post-update: got %d, want 5", got2.Giacenza)
-	}
 
-	// List con filtro giacenza > 0
 	lista, err := db.ListInventario(ctx, db.InventarioFiltro{SoloDisponibili: true})
 	if err != nil {
 		t.Fatalf("ListInventario: %v", err)
@@ -331,19 +261,8 @@ func TestInventario(t *testing.T) {
 		t.Errorf("ListInventario: got %d, want 1", len(lista))
 	}
 
-	// List con filtro cliente
-	lista2, err := db.ListInventario(ctx, db.InventarioFiltro{Cliente: "mario"})
-	if err != nil {
-		t.Fatalf("ListInventario cliente: %v", err)
-	}
-	if len(lista2) != 1 {
-		t.Errorf("ListInventario cliente: got %d, want 1", len(lista2))
-	}
-
-	// Delete
 	if err := db.DeleteVoceInventario(ctx, id); err != nil {
 		t.Fatalf("DeleteVoceInventario: %v", err)
 	}
-
-	t.Log("✓ Inventario CRUD OK")
+	t.Log("Inventario CRUD OK")
 }

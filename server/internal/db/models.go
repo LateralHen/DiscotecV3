@@ -1,126 +1,104 @@
-// Package db — modelli Go che rispecchiano le tabelle PostgreSQL di DiscotecV3.
-// Regole di mappatura:
-//   - BIGINT  → int64
-//   - INTEGER → int
-//   - TEXT nullable → *string
-//   - BIGINT nullable → *int64
-//   - INTEGER nullable → *int
-//   - NUMERIC(10,2) → *float64  (precisione sufficiente per prezzi di dischi)
-//   - DATE nullable → *time.Time (pgx scansiona DATE in time.Time)
 package db
 
 import "time"
 
-// ─── Anagrafiche ──────────────────────────────────────────────────────────────
-
-// Artista rappresenta una riga di Anagrafica_Artisti.
-type Artista struct {
-	ArtistID  int64   `json:"artist_id"`
-	Nome      *string `json:"nome"`
-	NomeReale *string `json:"nome_reale"`
-	Profilo   *string `json:"profilo"`
+type Artist struct {
+	ArtistID    int64   `json:"artist_id"`
+	Name        string  `json:"name"`
+	Realname    *string `json:"realname"`
+	Profile     *string `json:"profile"`
+	DataQuality *string `json:"data_quality"`
 }
 
-// Etichetta rappresenta una riga di Anagrafica_Etichette.
-type Etichetta struct {
-	LabelID      int64   `json:"label_id"`
-	Nome         *string `json:"nome"`
-	InfoContatto *string `json:"info_contatto"`
-	Profilo      *string `json:"profilo"`
+type Label struct {
+	LabelID     int64   `json:"label_id"`
+	Name        string  `json:"name"`
+	Contactinfo *string `json:"contactinfo"`
+	Profile     *string `json:"profile"`
+	DataQuality *string `json:"data_quality"`
 }
 
-// ─── Album (tabella centrale) ─────────────────────────────────────────────────
+type Release struct {
+	ReleaseID           int64      `json:"release_id"`
+	MasterID            *int64     `json:"master_id"`
+	MasterIsMainRelease *bool      `json:"master_is_main_release"`
+	Title               string     `json:"title"`
+	Country             *string    `json:"country"`
+	ReleasedRaw         *string    `json:"released_raw"`
+	ReleasedDate        *time.Time `json:"released_date"`
+	Notes               *string    `json:"notes"`
+	DataQuality         *string    `json:"data_quality"`
+}
 
-// AlbumDettagli rappresenta una riga di Album_Dettagli.
-type AlbumDettagli struct {
+type ReleaseArtistCredit struct {
 	ReleaseID  int64   `json:"release_id"`
-	MasterID   *int64  `json:"master_id"`
-	Titolo     string  `json:"titolo"`
-	Paese      *string `json:"paese"`
-	DataUscita *string `json:"data_uscita"` // formato variabile Discogs: "2024", "2024-06", "2024-06-21"
-	Note       *string `json:"note"`
-}
-
-// ─── Tabelle satellite di Album ───────────────────────────────────────────────
-
-// AlbumGenere rappresenta una riga di Album_Generi.
-type AlbumGenere struct {
-	ReleaseID int64  `json:"release_id"`
-	Genere    string `json:"genere"`
-	SeqNo     int    `json:"seq_no"`
-}
-
-// AlbumStile rappresenta una riga di Album_Stili.
-type AlbumStile struct {
-	ReleaseID int64  `json:"release_id"`
-	Stile     string `json:"stile"`
-	SeqNo     int    `json:"seq_no"`
-}
-
-// AlbumSupporto rappresenta una riga di Album_Supporti.
-// SupportoID è generato dal DB; lasciarlo 0 in fase di inserimento.
-type AlbumSupporto struct {
-	SupportoID int64   `json:"supporto_id"`
-	ReleaseID  int64   `json:"release_id"`
-	Formato    *string `json:"formato"`
-	Qta        *int    `json:"qta"`
-	DescExtra  *string `json:"desc_extra"`
-}
-
-// AlbumCodice rappresenta una riga di Album_Codici.
-type AlbumCodice struct {
-	ReleaseID int64  `json:"release_id"`
-	Tipo      string `json:"tipo"`   // es. "Barcode", "Matrix / Runout"
-	Valore    string `json:"valore"`
-}
-
-// AlbumEtichetta rappresenta una riga di Album_Etichette.
-// Nota: diversa da Anagrafica_Etichette — è la relazione release↔etichetta.
-type AlbumEtichetta struct {
-	ReleaseID int64  `json:"release_id"`
-	LabelName string `json:"label_name"`
-	CatNo     string `json:"catno"`
-}
-
-// AlbumTraccia rappresenta una riga di Album_Tracce.
-// TrackID è generato dal DB; lasciarlo 0 in fase di inserimento.
-type AlbumTraccia struct {
-	TrackID   int64   `json:"track_id"`
-	ReleaseID int64   `json:"release_id"`
-	Posizione *string `json:"posizione"` // es. "A1", "B2"
-	Titolo    *string `json:"titolo"`
-	Durata    *string `json:"durata"` // es. "3:45"
-	SeqNo     *int    `json:"seq_no"`
-}
-
-// LinkAlbumArtista rappresenta una riga di Link_Album_Artisti.
-type LinkAlbumArtista struct {
-	ReleaseID  int64   `json:"release_id"`
-	ArtistID   int64   `json:"artist_id"`
-	ArtistName *string `json:"artist_name"` // nome denormalizzato
-	JoinPhrase *string `json:"join_phrase"` // es. " & ", " feat. "
+	ArtistID   *int64  `json:"artist_id"`
+	ArtistName string  `json:"artist_name"`
+	Anv        *string `json:"anv"`
+	JoinPhrase *string `json:"join_phrase"`
 	SeqNo      int     `json:"seq_no"`
 }
 
-// ─── Vista aggregata ──────────────────────────────────────────────────────────
-
-// AlbumCompleto aggrega Album_Dettagli con tutte le sue tabelle satellite.
-// È la struct scambiata con il frontend per visualizzazione e caricamento da Discogs.
-// Le slice sono sempre inizializzate (mai nil) → il JSON emette [] invece di null.
-type AlbumCompleto struct {
-	AlbumDettagli
-	Artisti   []LinkAlbumArtista `json:"artisti"`
-	Generi    []AlbumGenere      `json:"generi"`
-	Stili     []AlbumStile       `json:"stili"`
-	Supporti  []AlbumSupporto    `json:"supporti"`
-	Etichette []AlbumEtichetta   `json:"etichette"`
-	Codici    []AlbumCodice      `json:"codici"`
-	Tracce    []AlbumTraccia     `json:"tracce"`
+type ReleaseGenre struct {
+	ReleaseID int64  `json:"release_id"`
+	Genre     string `json:"genre"`
+	SeqNo     int    `json:"seq_no"`
 }
 
-// ─── Inventario ───────────────────────────────────────────────────────────────
+type ReleaseStyle struct {
+	ReleaseID int64  `json:"release_id"`
+	Style     string `json:"style"`
+	SeqNo     int    `json:"seq_no"`
+}
 
-// VoceInventario rappresenta una riga di Mappa_Inventario.
+type ReleaseLabel struct {
+	ReleaseID int64   `json:"release_id"`
+	LabelID   *int64  `json:"label_id"`
+	LabelName string  `json:"label_name"`
+	Catno     *string `json:"catno"`
+	SeqNo     int     `json:"seq_no"`
+}
+
+type ReleaseFormat struct {
+	ReleaseFormatID int64   `json:"release_format_id"`
+	ReleaseID       int64   `json:"release_id"`
+	Name            string  `json:"name"`
+	Qty             *int    `json:"qty"`
+	TextDesc        *string `json:"text_desc"`
+	SeqNo           int     `json:"seq_no"`
+}
+
+type ReleaseIdentifier struct {
+	ReleaseID      int64   `json:"release_id"`
+	IdentifierType string  `json:"identifier_type"`
+	Description    *string `json:"description"`
+	Value          string  `json:"value"`
+	SeqNo          int     `json:"seq_no"`
+}
+
+type Track struct {
+	TrackID       int64   `json:"track_id"`
+	ReleaseID     int64   `json:"release_id"`
+	ParentTrackID *int64  `json:"parent_track_id"`
+	PositionRaw   *string `json:"position_raw"`
+	Title         string  `json:"title"`
+	DurationRaw   *string `json:"duration_raw"`
+	TrackType     *string `json:"track_type"`
+	SeqNo         int     `json:"seq_no"`
+}
+
+// ReleaseCompleto aggrega Release con tutte le sue tabelle satellite.
+type ReleaseCompleto struct {
+	Release
+	Artists     []ReleaseArtistCredit `json:"artists"`
+	Genres      []ReleaseGenre        `json:"genres"`
+	Styles      []ReleaseStyle        `json:"styles"`
+	Labels      []ReleaseLabel        `json:"labels"`
+	Formats     []ReleaseFormat       `json:"formats"`
+	Identifiers []ReleaseIdentifier   `json:"identifiers"`
+	Tracks      []Track               `json:"tracks"`
+}
+
 type VoceInventario struct {
 	TmpID           int64      `json:"tmp_id"`
 	ReleaseID       *int64     `json:"release_id"`
@@ -136,22 +114,17 @@ type VoceInventario struct {
 	Distribuzione   *string    `json:"distribuzione"`
 }
 
-// ─── Parametri di filtro ──────────────────────────────────────────────────────
-
-// ListAlbumFiltro contiene i parametri opzionali per ListAlbum.
-// I campi stringa vuoti vengono ignorati.
-type ListAlbumFiltro struct {
-	Titolo string // ricerca ILIKE, case-insensitive
-	Paese  string
-	Limit  int // 0 = nessun limite
-	Offset int
+type ListReleaseFiltro struct {
+	Title   string
+	Country string
+	Limit   int
+	Offset  int
 }
 
-// InventarioFiltro contiene i parametri opzionali per ListInventario.
 type InventarioFiltro struct {
-	Cliente        string // ricerca ILIKE sul nome cliente
-	ReleaseID      *int64 // filtra per release specifica
-	SoloDisponibili bool   // WHERE giacenza > 0
-	Limit          int    // 0 = nessun limite
-	Offset         int
+	Cliente         string
+	ReleaseID       *int64
+	SoloDisponibili bool
+	Limit           int
+	Offset          int
 }

@@ -5,12 +5,16 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"os/exec"
 	"os/signal"
+	"path/filepath"
 	"syscall"
 	"time"
 
 	"discotec/server/internal/api"
 	"discotec/server/internal/db"
+	"discotec/server/internal/discogs"
+	"discotec/server/internal/services"
 
 	"github.com/joho/godotenv"
 )
@@ -26,6 +30,24 @@ func main() {
 	}
 	defer db.Close()
 
+	if err := db.OpenDiscogs(ctx); err != nil {
+		log.Printf("[main] discogs DB: %v", err)
+	}
+
+	var discogsDBStore services.ReleaseSearcher
+	if db.DiscogsPool != nil {
+		discogsDBStore = services.DiscogsDBStore{}
+	}
+	var discogsAPIStore services.ReleaseSearcher
+	if apiClient := discogs.New(); apiClient != nil {
+		discogsAPIStore = apiClient
+	}
+	lookupSvc := services.NewLookupService(
+		services.GestionaleStore{},
+		discogsDBStore,
+		discogsAPIStore,
+	)
+
 	addr := os.Getenv("SERVER_ADDR")
 	if addr == "" {
 		addr = ":8080"
@@ -33,7 +55,7 @@ func main() {
 
 	srv := &http.Server{
 		Addr:         addr,
-		Handler:      api.NewRouter(),
+		Handler:      api.NewRouter(lookupSvc),
 		ReadTimeout:  15 * time.Second,
 		WriteTimeout: 30 * time.Second,
 		IdleTimeout:  60 * time.Second,
@@ -46,11 +68,68 @@ func main() {
 		}
 	}()
 
+	go spawnImporter(ctx)
+
 	<-ctx.Done()
 	log.Println("[main] shutdown in corso...")
 	shutCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 	if err := srv.Shutdown(shutCtx); err != nil {
 		log.Printf("[main] shutdown: %v", err)
+	}
+}
+
+func findImportBin() string {
+	if bin := os.Getenv("DISCOGS_IMPORT_BIN"); bin != "" {
+		return bin
+	}
+	if exe, err := os.Executable(); err == nil {
+		candidate := filepath.Join(filepath.Dir(exe), "discogs-import")
+		if _, err := os.Stat(candidate); err == nil {
+			return candidate
+		}
+	}
+	return "discogs-import"
+}
+
+func spawnImporter(ctx context.Context) {
+	bin := findImportBin()
+	backoffs := []time.Duration{time.Minute, 5 * time.Minute, 15 * time.Minute}
+	attempt := 0
+
+	for ctx.Err() == nil {
+		cmd := exec.Command(bin)
+		cmd.Stdout = os.Stdout
+		cmd.Stderr = os.Stderr
+
+		if err := cmd.Start(); err != nil {
+			log.Printf("[importer] avvio fallito: %v", err)
+		} else {
+			log.Printf("[importer] avviato (pid %d)", cmd.Process.Pid)
+			done := make(chan error, 1)
+			go func() { done <- cmd.Wait() }()
+
+			select {
+			case err := <-done:
+				if ctx.Err() != nil {
+					return
+				}
+				log.Printf("[importer] uscito: %v", err)
+			case <-ctx.Done():
+				cmd.Process.Signal(syscall.SIGTERM)
+				<-done
+				return
+			}
+		}
+
+		backoff := backoffs[min(attempt, len(backoffs)-1)]
+		attempt++
+		log.Printf("[importer] riavvio in %v", backoff)
+
+		select {
+		case <-time.After(backoff):
+		case <-ctx.Done():
+			return
+		}
 	}
 }

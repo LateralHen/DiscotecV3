@@ -12,7 +12,7 @@ import (
 // Ritorna il tmp_id generato dal DB.
 func CreateVoceInventario(ctx context.Context, v VoceInventario) (int64, error) {
 	var id int64
-	err := Pool.QueryRow(ctx, `
+	err := GestionalePool.QueryRow(ctx, `
 		INSERT INTO Mappa_Inventario (
 			release_id, prezzo_acquisto, iva, prezzo_vendita,
 			giacenza, data_carico, prenotato_da,
@@ -33,7 +33,7 @@ func CreateVoceInventario(ctx context.Context, v VoceInventario) (int64, error) 
 // GetVoceInventario recupera una voce inventario per PK.
 func GetVoceInventario(ctx context.Context, tmpID int64) (VoceInventario, error) {
 	var v VoceInventario
-	err := Pool.QueryRow(ctx, `
+	err := GestionalePool.QueryRow(ctx, `
 		SELECT tmp_id, release_id, prezzo_acquisto, iva, prezzo_vendita,
 		       giacenza, data_carico, prenotato_da,
 		       legacy_autore, legacy_esecutore, legacy_genere, distribuzione
@@ -53,7 +53,7 @@ func GetVoceInventario(ctx context.Context, tmpID int64) (VoceInventario, error)
 // UpdateVoceInventario aggiorna tutti i campi modificabili di una voce.
 // Il campo tmp_id in v individua la riga da aggiornare.
 func UpdateVoceInventario(ctx context.Context, v VoceInventario) error {
-	ct, err := Pool.Exec(ctx, `
+	ct, err := GestionalePool.Exec(ctx, `
 		UPDATE Mappa_Inventario SET
 			release_id       = $1,
 			prezzo_acquisto  = $2,
@@ -84,7 +84,7 @@ func UpdateVoceInventario(ctx context.Context, v VoceInventario) error {
 
 // DeleteVoceInventario rimuove una voce dall'inventario per PK.
 func DeleteVoceInventario(ctx context.Context, tmpID int64) error {
-	ct, err := Pool.Exec(ctx, `DELETE FROM Mappa_Inventario WHERE tmp_id = $1`, tmpID)
+	ct, err := GestionalePool.Exec(ctx, `DELETE FROM Mappa_Inventario WHERE tmp_id = $1`, tmpID)
 	if err != nil {
 		return fmt.Errorf("DeleteVoceInventario(%d): %w", tmpID, err)
 	}
@@ -95,8 +95,6 @@ func DeleteVoceInventario(ctx context.Context, tmpID int64) error {
 }
 
 // ListInventario ritorna le voci dell'inventario filtrate secondo InventarioFiltro.
-// La query viene costruita dinamicamente aggiungendo solo i predicate attivi;
-// i valori passati come $N prevengono SQL injection.
 func ListInventario(ctx context.Context, f InventarioFiltro) ([]VoceInventario, error) {
 	const base = `
 		SELECT tmp_id, release_id, prezzo_acquisto, iva, prezzo_vendita,
@@ -136,7 +134,7 @@ func ListInventario(ctx context.Context, f InventarioFiltro) ([]VoceInventario, 
 		args = append(args, f.Limit, f.Offset)
 	}
 
-	rows, err := Pool.Query(ctx, q, args...)
+	rows, err := GestionalePool.Query(ctx, q, args...)
 	if err != nil {
 		return nil, fmt.Errorf("ListInventario: %w", err)
 	}

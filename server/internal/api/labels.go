@@ -8,12 +8,12 @@ import (
 )
 
 func handleListEtichette(w http.ResponseWriter, r *http.Request) {
-	etichette, err := db.ListEtichette(r.Context())
+	labels, err := db.ListLabels(r.Context())
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, err.Error())
 		return
 	}
-	writeJSON(w, http.StatusOK, etichette)
+	writeJSON(w, http.StatusOK, labels)
 }
 
 func handleGetEtichetta(w http.ResponseWriter, r *http.Request) {
@@ -22,21 +22,21 @@ func handleGetEtichetta(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "id non valido")
 		return
 	}
-	etichetta, err := db.GetEtichetta(r.Context(), id)
+	l, err := db.GetLabel(r.Context(), id)
 	if err != nil {
 		writeError(w, http.StatusNotFound, err.Error())
 		return
 	}
-	writeJSON(w, http.StatusOK, etichetta)
+	writeJSON(w, http.StatusOK, l)
 }
 
 func handleUpsertEtichetta(w http.ResponseWriter, r *http.Request) {
-	var e db.Etichetta
-	if err := readJSON(r, &e); err != nil {
+	var l db.Label
+	if err := readJSON(r, &l); err != nil {
 		writeError(w, http.StatusBadRequest, "body non valido: "+err.Error())
 		return
 	}
-	if err := db.UpsertEtichetta(r.Context(), e); err != nil {
+	if err := db.UpsertLabel(r.Context(), l); err != nil {
 		writeError(w, http.StatusInternalServerError, err.Error())
 		return
 	}
@@ -49,7 +49,7 @@ func handleDeleteEtichetta(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "id non valido")
 		return
 	}
-	if err := db.DeleteEtichetta(r.Context(), id); err != nil {
+	if err := db.DeleteLabel(r.Context(), id); err != nil {
 		writeError(w, http.StatusNotFound, err.Error())
 		return
 	}

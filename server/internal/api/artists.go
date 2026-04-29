@@ -8,12 +8,12 @@ import (
 )
 
 func handleListArtisti(w http.ResponseWriter, r *http.Request) {
-	artisti, err := db.ListArtisti(r.Context())
+	artists, err := db.ListArtists(r.Context())
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, err.Error())
 		return
 	}
-	writeJSON(w, http.StatusOK, artisti)
+	writeJSON(w, http.StatusOK, artists)
 }
 
 func handleGetArtista(w http.ResponseWriter, r *http.Request) {
@@ -22,21 +22,21 @@ func handleGetArtista(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "id non valido")
 		return
 	}
-	artista, err := db.GetArtista(r.Context(), id)
+	a, err := db.GetArtist(r.Context(), id)
 	if err != nil {
 		writeError(w, http.StatusNotFound, err.Error())
 		return
 	}
-	writeJSON(w, http.StatusOK, artista)
+	writeJSON(w, http.StatusOK, a)
 }
 
 func handleUpsertArtista(w http.ResponseWriter, r *http.Request) {
-	var a db.Artista
+	var a db.Artist
 	if err := readJSON(r, &a); err != nil {
 		writeError(w, http.StatusBadRequest, "body non valido: "+err.Error())
 		return
 	}
-	if err := db.UpsertArtista(r.Context(), a); err != nil {
+	if err := db.UpsertArtist(r.Context(), a); err != nil {
 		writeError(w, http.StatusInternalServerError, err.Error())
 		return
 	}
@@ -49,7 +49,7 @@ func handleDeleteArtista(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "id non valido")
 		return
 	}
-	if err := db.DeleteArtista(r.Context(), id); err != nil {
+	if err := db.DeleteArtist(r.Context(), id); err != nil {
 		writeError(w, http.StatusNotFound, err.Error())
 		return
 	}

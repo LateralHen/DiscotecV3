@@ -1,78 +1,152 @@
-# 📀 DiscotecV3 | Professional Music Inventory Manager
+# DiscotecV3 — Gestionale Inventario Musicale
 
-> [!NOTE]
-> 🇺🇸 **English version** | 🇮🇹 [**Versione Italiana in basso**](#-versione-italiana)
-
-**DiscotecV3** is a high-end desktop application designed for the professional management of music inventories. It represents the third evolution of the project, rebuilt from scratch to offer superior performance, a fluid native interface, and centralized data management.
-
-## 🏛️ System Architecture
-
-The project moves away from a monolithic structure to a **Distributed Client-Server** model over the local area network (LAN):
-
-- **Server Core:** Manages business logic, database transactions, and traffic routing to external APIs.
-- **Desktop Client:** A rich and responsive interface designed for intensive, high-speed operations.
-- **Parallelism:** The system is optimized to allow two desktop workstations to work concurrently on the same database without synchronization conflicts.
-
-## ✨ Key Features
-
-- **💻 Desktop Experience:** Native interface optimized for rapid workflows (keyboard shortcuts, mass data management).
-- **🗄️ Relational Database:** Integration with **PostgreSQL** to guarantee data integrity and long-term persistence.
-- **🌐 Discogs Bridge:** Integrated service for release search and automated management of sales listings on Discogs.
-- **📡 LAN Sync:** Optimized communication protocol for real-time data exchange between clients and the local server.
-
-## 🛠️ Technology Stack
-
-- **Desktop Engine & Backend Core:** **Wails (Go)** - Ensures lightweight binaries and extremely low RAM/CPU usage. Perfect for cross-compiling from Fedora Linux to Windows 10.
-- **Frontend UI:** **Svelte (TypeScript)** - Enables the creation of fluid, modern, and highly responsive interfaces even on older hardware.
-- **Database:** PostgreSQL 15+
-- **API:** Discogs REST API v2.0
+Applicazione desktop per la gestione professionale di inventari di dischi. Terza evoluzione del progetto, riscritta da zero con architettura client-server distribuita su LAN.
 
 ---
 
-## 📈 Roadmap & Code Quality
+## Architettura
 
-This version is not just an update, but a strict commitment to code quality:
+```text 
+┌─────────────────────────────────────────────────────┐
+│                     LAN                             │
+│                                                     │
+│  [Client Wails/Svelte] ──REST──► [Server Go]        │
+│  [Client Wails/Svelte] ──REST──► [Server Go]        │
+│                                       │             │
+│                              ┌────────┴──────────┐  │
+│                              │  gestionale_db    │  │
+│                              │  (PostgreSQL)     │  │
+│                              └───────────────────┘  │
+│                                       │             │
+│                              ┌────────┴──────────┐  │
+│                         spawn│  discogs-import   │  │
+│                              │  (daemon Go)      │  │
+│                              └────────┬──────────┘  │
+│                                       │             │
+│                              ┌────────┴──────────┐  │
+│                              │   discogs_db      │  │
+│                              │  (PostgreSQL)     │  │
+│                              └───────────────────┘  │
+└─────────────────────────────────────────────────────┘
+```
 
-- [ ] Implementation of a local caching system to speed up Discogs searches.
-- [ ] Advanced conflict management for parallel sessions.
-- [ ] PDF generation for sales reports and statistics.
-
-<br>
-
----
-
-# 🇮🇹 Versione Italiana
-
-**DiscotecV3** è un'applicazione desktop di fascia alta progettata per la gestione professionale di inventari musicali. Rappresenta la terza evoluzione del progetto, ricostruita da zero per offrire prestazioni superiori, un'interfaccia nativa fluida e una gestione dei dati centralizzata.
-
-## 🏛️ Architettura del Sistema
-
-Il progetto abbandona la struttura monolitica per passare a un modello **Client-Server distribuito** su rete locale:
-
-- **Server Core:** Gestisce la logica di business, le transazioni sul database e il traffico verso le API esterne.
-- **Desktop Client:** Un'interfaccia ricca e reattiva pensata per l'operatività intensiva.
-- **Parallelismo:** Il sistema è ottimizzato per permettere a due postazioni desktop di lavorare contemporaneamente sullo stesso database senza conflitti di sincronizzazione.
-
-## ✨ Feature Principali
-
-- **💻 Desktop Experience:** Interfaccia nativa ottimizzata per flussi di lavoro rapidi (scorciatoie da tastiera, gestione massiva dei dati).
-- **🗄️ Database Relazionale:** Integrazione con **PostgreSQL** per garantire l'integrità dei dati e la persistenza a lungo termine.
-- **🌐 Discogs Bridge:** Servizio integrato per la ricerca di release e la gestione automatizzata del listing di vendita su Discogs.
-- **📡 LAN Sync:** Protocollo di comunicazione ottimizzato per lo scambio dati in tempo reale tra i client e il server locale.
-
-## 🛠️ Stack Tecnologico
-
-- **Motore Desktop & Backend Core:** **Wails (Go)** - Garantisce binari leggeri e consumi irrisori di RAM/CPU. Perfetto per la cross-compilazione da Fedora a Windows.
-- **Frontend UI:** **Svelte (TypeScript)** - Permette la creazione di interfacce fluide, moderne e scattanti anche su hardware datato.
-- **Database:** PostgreSQL 15+
-- **API:** Discogs REST API v2.0
+Il server spawna il daemon `discogs-import` come sottoprocesso con backoff automatico e SIGTERM on shutdown.
 
 ---
 
-## 📈 Roadmap & Qualità
+## Stack tecnologico
 
-Questa versione non è solo un aggiornamento, ma un impegno verso la qualità del codice:
+| Componente | Tecnologia |
+| --- | --- |
+| Server | Go 1.25, stdlib `net/http` (pattern Go 1.22+), nessun framework |
+| DB driver | `pgx/v5` + `pgxpool`, nessun ORM |
+| Config | `godotenv` + file `.env` |
+| Client | Wails v2 + Svelte 3 + TypeScript + Vite |
+| Deploy target | Windows 10 (cross-compile da Fedora Linux) |
+| Database | PostgreSQL 15+ (due istanze separate) |
+| Discogs | API REST v2 (fallback) + dump mensile locale (primario) |
 
-- [ ] Implementazione del sistema di caching locale per velocizzare la ricerca Discogs.
-- [ ] Gestione avanzata dei conflitti per le sessioni parallele.
-- [ ] Generazione di reportistica e statistiche di vendita in PDF.
+---
+
+## Struttura repository
+
+```text
+DiscotecV3/
+├── server/
+│   ├── cmd/
+│   │   ├── server/main.go          ← entry point HTTP + spawn discogs-import
+│   │   └── discogs-import/         ← daemon import mensile dump Discogs
+│   │       ├── main.go             ← loop giornaliero + checkpoint
+│   │       ├── downloader.go       ← HEAD check S3 + download GZ streaming
+│   │       ├── importer.go         ← pipeline XML → upsert PostgreSQL
+│   │       ├── checkpoint.go       ← checkpoint.json read/write/archive
+│   │       ├── notifier.go         ← HTTP notify verso il server
+│   │       └── schema-postgres.sql ← schema discogs_db
+│   └── internal/
+│       ├── api/                    ← handlers REST
+│       │   ├── router.go
+│       │   ├── albums.go / artists.go / labels.go / inventory.go
+│       │   ├── health.go
+│       │   └── internal.go         ← /internal/discogs-updated
+│       └── db/                     ← pool, models, repository
+├── client/                         ← Wails app (frontend Svelte)
+├── shared/                         ← tipi condivisi Go
+└── go.work                         ← workspace Go multi-modulo
+```
+
+---
+
+## strategia di fallback
+
+Le interazioni con i database sfruttano un fallback a più livelli:
+
+- le quary cercano prima su il database principale `Discotec_DB`;
+- se non porta risultato viene fatta la ricerca su `Discogs_offline_DB`;
+- come ultima prova viene effettuata la ricerca su API Discogs;
+
+## API Server
+
+| Endpoint | Descrizione |
+| --- | --- |
+| `GET /health` | Health check |
+| `GET/POST /albums` | Gestione album |
+| `GET/POST /artists` | Gestione artisti |
+| `GET/POST /labels` | Gestione etichette |
+| `GET/POST /inventory` | Gestione inventario |
+| `POST /internal/discogs-updated` | Notifica da discogs-import (download_started, import_completed, import_failed) |
+
+---
+
+## Variabili d'ambiente (`.env`)
+
+```bash
+DB_URL=postgres://...              # gestionale_db
+DISCOGS_DB_URL=postgres://...      # discogs_db (read-only)
+DISCOGS_KEY=...                    # API key Discogs
+IMPORT_DATA_DIR=/path/to/data      # directory dump Discogs
+SERVER_INTERNAL_URL=http://localhost:8080
+```
+
+---
+
+## Avvio
+
+```bash
+# Server
+cd server && go run ./cmd/server
+
+# Test integrazione (richiede DB)
+cd server && go test ./internal/db/ -v
+```
+
+---
+
+## Stato implementazione
+
+### Completato
+
+- Schema PostgreSQL `gestionale_db` — Album, Artisti, Etichette, Inventario
+- DB layer — pool pgx/v5, modelli Go, repository CRUD completo
+- API REST — tutti gli endpoint + `/internal/discogs-updated`
+- Test di integrazione su DB reale
+- `cmd/discogs-import` — daemon completo: download streaming, pipeline XML, upsert con savepoints, checkpoint, notifiche HTTP, graceful shutdown
+
+### Da fare
+
+- `internal/services/` — logica business: lookup Discogs (locale → API fallback), audit log
+- `internal/ws/` — WebSocket hub per notifiche real-time ai client
+- Audit log doppio: file 90gg + tabella DB
+- Job di archiviazione automatica (14:00 e 19:00)
+- Client Wails — interfaccia Svelte (scaffolding presente, UI da sviluppare)
+
+---
+
+## Strategia Discogs
+
+Ricerca ibrida con priorità al DB locale:
+
+1. query su `discotec_db`
+2. Query su `discogs_db` (dump mensile, zero rate limit)
+3. Fallback su API Discogs (rate limit 60 req/min) se non trovato in locale
+
+Il daemon `discogs-import` scarica il dump mensile da S3, lo processa con pipeline parallela (N parser → writer), e notifica il server al completamento.

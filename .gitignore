@@ -27,5 +27,8 @@ frontend/dist/
 *.sqlite
 .env
 
+# Worktrees
+.worktrees/
+
 # AI
 CLAUDE.md

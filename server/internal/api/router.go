@@ -1,19 +1,21 @@
 package api
 
-import "net/http"
+import (
+	"net/http"
 
-// NewRouter costruisce il mux principale del server.
-// Usa i pattern method+path di net/http (Go 1.22+): "METHOD /path/{param}".
-func NewRouter() *http.ServeMux {
+	"discotec/server/internal/services"
+)
+
+func NewRouter(svc *services.LookupService) *http.ServeMux {
 	mux := http.NewServeMux()
 
 	mux.HandleFunc("GET /health", handleHealth)
 
-	// Album
-	mux.HandleFunc("GET /albums", handleListAlbum)
-	mux.HandleFunc("GET /albums/{id}", handleGetAlbum)
-	mux.HandleFunc("POST /albums", handleUpsertAlbum)
-	mux.HandleFunc("DELETE /albums/{id}", handleDeleteAlbum)
+	// Releases
+	mux.HandleFunc("GET /releases", handleListReleases)
+	mux.HandleFunc("GET /releases/{id}", handleGetRelease)
+	mux.HandleFunc("POST /releases", handleUpsertRelease)
+	mux.HandleFunc("DELETE /releases/{id}", handleDeleteRelease)
 
 	// Inventario
 	mux.HandleFunc("GET /inventory", handleListInventario)
@@ -33,6 +35,12 @@ func NewRouter() *http.ServeMux {
 	mux.HandleFunc("GET /labels/{id}", handleGetEtichetta)
 	mux.HandleFunc("POST /labels", handleUpsertEtichetta)
 	mux.HandleFunc("DELETE /labels/{id}", handleDeleteEtichetta)
+
+	// Ricerca con fallback
+	mux.HandleFunc("GET /search", handleSearch(svc))
+
+	// Interno
+	mux.HandleFunc("POST /internal/discogs-updated", handleDiscogsUpdated)
 
 	return mux
 }

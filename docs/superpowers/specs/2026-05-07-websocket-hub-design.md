@@ -19,7 +19,7 @@ Notificare in tempo reale i client Wails degli eventi server-side (import Discog
 
 ## Struttura file
 
-```
+```bash
 server/internal/ws/
 ├── event.go    — tipo Event (seq, type, ts, data)
 ├── hub.go      — Hub: mutex, mappa connessioni, ring buffer, Broadcast()
@@ -39,20 +39,20 @@ server/internal/ws/
 }
 ```
 
-| Campo  | Tipo             | Contenuto |
-|--------|------------------|-----------|
-| `seq`  | uint64           | Numero sequenziale monotono, assegnato dal hub al momento del `Broadcast` |
-| `type` | string           | Identificatore dell'evento (es. `"discogs_updated"`, `"backup_degraded"`) |
-| `ts`   | RFC3339 UTC      | Timestamp del momento in cui l'evento è stato generato |
-| `data` | json.RawMessage  | Payload specifico del tipo di evento; ogni emitter definisce la propria struttura |
+| Campo | Tipo | Contenuto |
+| --- | --- | --- |
+| `seq` | uint64 | Numero sequenziale monotono, assegnato dal hub al momento del `Broadcast` |
+| `type` | string | Identificatore dell'evento (es. `"discogs_updated"`, `"backup_degraded"`) |
+| `ts` | RFC3339 UTC | Timestamp del momento in cui l'evento è stato generato |
+| `data` | json.RawMessage | Payload specifico del tipo di evento; ogni emitter definisce la propria struttura |
 
 **Tipi di evento previsti:**
 
-| `type`              | Emitter                         | `data` |
-|---------------------|---------------------------------|--------|
-| `discogs_updated`   | `handleDiscogsUpdated`          | `{ "event": "...", "dump_date": "...", "message": "..." }` |
-| `backup_degraded`   | scheduler backup (futuro)       | `{ "slot": "14:00" }` |
-| `backup_ok`         | scheduler backup (futuro)       | `{ "slot": "19:00", "dest": "primary" }` |
+| `type` | Emitter | `data` |
+| --- | --- | --- |
+| `discogs_updated` | `handleDiscogsUpdated` | `{ "event": "...", "dump_date": "...", "message": "..." }` |
+| `backup_degraded` | scheduler backup (futuro) | `{ "slot": "14:00" }` |
+| `backup_ok` | scheduler backup (futuro) | `{ "slot": "19:00", "dest": "primary" }` |
 
 ---
 
@@ -76,14 +76,14 @@ server/internal/ws/
 
 ## Endpoint
 
-```
+```bash
 GET /ws?token=<WS_TOKEN>&since=<seq>
 ```
 
 | Parametro | Obbligatorio | Comportamento se assente |
-|-----------|-------------|--------------------------|
-| `token`   | sì          | `401 Unauthorized`       |
-| `since`   | no          | replay di tutto il buffer (equivale a `since=0`) |
+| --- | --- | --- |
+| `token` | sì | `401 Unauthorized` |
+| `since` | no | replay di tutto il buffer (equivale a `since=0`) |
 
 ---
 
@@ -181,7 +181,7 @@ func handleDiscogsUpdated(hub *ws.Hub) http.HandlerFunc {
 
 ### `.env`
 
-```
+```bash
 WS_TOKEN=<segreto-condiviso>
 ```
 
@@ -205,6 +205,6 @@ WS_TOKEN=<segreto-condiviso>
 
 ## Variabili `.env` aggiuntive
 
-```
+```bash
 WS_TOKEN=<segreto-condiviso>
 ```

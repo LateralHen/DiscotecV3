@@ -32,3 +32,7 @@ frontend/dist/
 
 # AI
 CLAUDE.md
+
+.obsidian/
+.trash/
+*.code-workspace

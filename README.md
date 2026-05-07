@@ -6,28 +6,37 @@ Applicazione desktop per la gestione professionale di inventari di dischi. Terza
 
 ## Architettura
 
-```text 
-┌─────────────────────────────────────────────────────┐
-│                     LAN                             │
-│                                                     │
-│  [Client Wails/Svelte] ──REST──► [Server Go]        │
-│  [Client Wails/Svelte] ──REST──► [Server Go]        │
-│                                       │             │
-│                              ┌────────┴──────────┐  │
-│                              │  gestionale_db    │  │
-│                              │  (PostgreSQL)     │  │
-│                              └───────────────────┘  │
-│                                       │             │
-│                              ┌────────┴──────────┐  │
-│                         spawn│  discogs-import   │  │
-│                              │  (daemon Go)      │  │
-│                              └────────┬──────────┘  │
-│                                       │             │
-│                              ┌────────┴──────────┐  │
-│                              │   discogs_db      │  │
-│                              │  (PostgreSQL)     │  │
-│                              └───────────────────┘  │
-└─────────────────────────────────────────────────────┘
+```mermaid
+graph TD
+    %% Configurazione per non allargare troppo
+    %%{init: {'flowchart': {'useMaxWidth': false}}}%%
+
+    subgraph PC2["UFFICIO"]
+        A["client1<br/>Wails + Svelte"]
+    end
+
+    subgraph PC1["CASSA"]
+        direction TB
+        B["client2<br/>Wails + Svelte"]
+        C["Server<br/>Go (No Framework)"]
+        E["discogs-import<br/>Daemon per la ricerca Discogs"]
+
+        subgraph GRUPPO1["DATABASE"]
+            direction LR
+            D["DBSM<br/>Postgres"]
+            F["DB_Discotec"]
+            G["DB_Discogs"]
+        end
+    end
+
+    %% I collegamenti devono avere i due trattini -- e la punta >
+    A --> C
+    B --> C
+    C --> D
+    C --> E
+    D --> F
+    D --> G
+    E --> G
 ```
 
 Il server spawna il daemon `discogs-import` come sottoprocesso con backoff automatico e SIGTERM on shutdown.
@@ -42,8 +51,8 @@ Il server spawna il daemon `discogs-import` come sottoprocesso con backoff autom
 | DB driver | `pgx/v5` + `pgxpool`, nessun ORM |
 | Config | `godotenv` + file `.env` |
 | Client | Wails v2 + Svelte 3 + TypeScript + Vite |
-| Deploy target | Windows 10 (cross-compile da Fedora Linux) |
-| Database | PostgreSQL 15+ (due istanze separate) |
+| Deploy target | Windows 10 |
+| Database | Un istanza PostgreSQL 15+ con due db locali: `discotec_db` gestionale, `discogs_db` per import |
 | Discogs | API REST v2 (fallback) + dump mensile locale (primario) |
 
 ---
@@ -100,7 +109,7 @@ Le interazioni con i database sfruttano un fallback a più livelli:
 ## Variabili d'ambiente (`.env`)
 
 ```bash
-DB_URL=postgres://...              # gestionale_db
+DISCOTEC_DB_URL=postgres://...              # gestionale_db
 DISCOGS_DB_URL=postgres://...      # discogs_db (read-only)
 DISCOGS_KEY=...                    # API key Discogs
 IMPORT_DATA_DIR=/path/to/data      # directory dump Discogs
@@ -125,7 +134,7 @@ cd server && go test ./internal/db/ -v
 
 ### Completato
 
-- Schema PostgreSQL `gestionale_db` — Album, Artisti, Etichette, Inventario
+- Schema PostgreSQL `discotec_db` — Album, Artisti, Etichette, Inventario
 - DB layer — pool pgx/v5, modelli Go, repository CRUD completo
 - API REST — tutti gli endpoint + `/internal/discogs-updated`
 - Test di integrazione su DB reale

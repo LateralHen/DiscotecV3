@@ -1,6 +1,8 @@
 # Binari e file di build (NON committare mai gli eseguibili!)
 build/bin/
 bin/
+server/server
+server/discogs-import
 *.exe
 *.exe~
 *.dll

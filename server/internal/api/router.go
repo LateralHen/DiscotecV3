@@ -4,9 +4,10 @@ import (
 	"net/http"
 
 	"discotec/server/internal/services"
+	"discotec/server/internal/ws"
 )
 
-func NewRouter(svc *services.LookupService) *http.ServeMux {
+func NewRouter(svc *services.LookupService, hub *ws.Hub, wsToken string) *http.ServeMux {
 	mux := http.NewServeMux()
 
 	mux.HandleFunc("GET /health", handleHealth)
@@ -39,8 +40,11 @@ func NewRouter(svc *services.LookupService) *http.ServeMux {
 	// Ricerca con fallback
 	mux.HandleFunc("GET /search", handleSearch(svc))
 
+	// WebSocket
+	mux.HandleFunc("GET /ws", ws.Handler(hub, wsToken))
+
 	// Interno
-	mux.HandleFunc("POST /internal/discogs-updated", handleDiscogsUpdated)
+	mux.HandleFunc("POST /internal/discogs-updated", handleDiscogsUpdated(hub))
 
 	return mux
 }

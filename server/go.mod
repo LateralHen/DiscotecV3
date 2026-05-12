@@ -5,6 +5,7 @@ go 1.25.9
 require (
 	github.com/jackc/pgx/v5 v5.7.2
 	github.com/joho/godotenv v1.5.1
+	nhooyr.io/websocket v1.8.17
 )
 
 require (

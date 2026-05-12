@@ -15,6 +15,7 @@ import (
 	"discotec/server/internal/db"
 	"discotec/server/internal/discogs"
 	"discotec/server/internal/services"
+	"discotec/server/internal/ws"
 
 	"github.com/joho/godotenv"
 )
@@ -48,6 +49,12 @@ func main() {
 		discogsAPIStore,
 	)
 
+	wsToken := os.Getenv("WS_TOKEN")
+	if wsToken == "" {
+		log.Println("[ws] WS_TOKEN non impostato: connessioni WS rifiutate")
+	}
+	hub := ws.New()
+
 	addr := os.Getenv("SERVER_ADDR")
 	if addr == "" {
 		addr = ":8080"
@@ -55,7 +62,7 @@ func main() {
 
 	srv := &http.Server{
 		Addr:         addr,
-		Handler:      api.NewRouter(lookupSvc),
+		Handler:      api.NewRouter(lookupSvc, hub, wsToken),
 		ReadTimeout:  15 * time.Second,
 		WriteTimeout: 30 * time.Second,
 		IdleTimeout:  60 * time.Second,

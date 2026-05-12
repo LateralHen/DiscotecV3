@@ -119,3 +119,17 @@ CREATE INDEX idx_ri_value         ON release_identifiers(value);
 CREATE INDEX idx_inv_release      ON Mappa_Inventario(release_id);
 CREATE INDEX idx_inv_prenotato    ON Mappa_Inventario(prenotato_da);
 CREATE INDEX idx_inv_giacenza     ON Mappa_Inventario(giacenza) WHERE giacenza > 0;
+
+CREATE TABLE audit_log (
+    id            BIGINT      GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    log_id        UUID        NOT NULL UNIQUE,
+    ts            TIMESTAMPTZ NOT NULL,
+    postazione    TEXT        NOT NULL,
+    action        TEXT        NOT NULL,
+    resource_type TEXT        NOT NULL,
+    resource_id   TEXT        NOT NULL,
+    payload       JSONB       NOT NULL
+);
+
+CREATE INDEX ON audit_log(ts);
+CREATE INDEX ON audit_log(resource_type, resource_id);

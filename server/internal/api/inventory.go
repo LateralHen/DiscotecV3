@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"strconv"
 
+	"discotec/server/internal/audit"
 	"discotec/server/internal/db"
 )
 
@@ -47,50 +48,80 @@ func handleGetVoceInventario(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, voce)
 }
 
-func handleCreateVoceInventario(w http.ResponseWriter, r *http.Request) {
-	var v db.VoceInventario
-	if err := readJSON(r, &v); err != nil {
-		writeError(w, http.StatusBadRequest, "body non valido: "+err.Error())
-		return
+func handleCreateVoceInventario(auditor audit.Logger) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		var v db.VoceInventario
+		if err := readJSON(r, &v); err != nil {
+			writeError(w, http.StatusBadRequest, "body non valido: "+err.Error())
+			return
+		}
+		id, err := db.CreateVoceInventario(r.Context(), v)
+		if err != nil {
+			writeError(w, http.StatusInternalServerError, err.Error())
+			return
+		}
+		v.TmpID = id
+		auditor.Log(r.Context(), audit.Entry{
+			Action:       audit.UPDATE,
+			ResourceType: "inventory",
+			ResourceID:   strconv.FormatInt(id, 10),
+			Payload:      v,
+		})
+		writeJSON(w, http.StatusCreated, struct {
+			TmpID int64 `json:"tmp_id"`
+		}{TmpID: id})
 	}
-	id, err := db.CreateVoceInventario(r.Context(), v)
-	if err != nil {
-		writeError(w, http.StatusInternalServerError, err.Error())
-		return
-	}
-	writeJSON(w, http.StatusCreated, struct {
-		TmpID int64 `json:"tmp_id"`
-	}{TmpID: id})
 }
 
-func handleUpdateVoceInventario(w http.ResponseWriter, r *http.Request) {
-	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
-	if err != nil {
-		writeError(w, http.StatusBadRequest, "id non valido")
-		return
+func handleUpdateVoceInventario(auditor audit.Logger) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
+		if err != nil {
+			writeError(w, http.StatusBadRequest, "id non valido")
+			return
+		}
+		var v db.VoceInventario
+		if err := readJSON(r, &v); err != nil {
+			writeError(w, http.StatusBadRequest, "body non valido: "+err.Error())
+			return
+		}
+		v.TmpID = id
+		if err := db.UpdateVoceInventario(r.Context(), v); err != nil {
+			writeError(w, http.StatusNotFound, err.Error())
+			return
+		}
+		auditor.Log(r.Context(), audit.Entry{
+			Action:       audit.UPDATE,
+			ResourceType: "inventory",
+			ResourceID:   strconv.FormatInt(id, 10),
+			Payload:      v,
+		})
+		w.WriteHeader(http.StatusNoContent)
 	}
-	var v db.VoceInventario
-	if err := readJSON(r, &v); err != nil {
-		writeError(w, http.StatusBadRequest, "body non valido: "+err.Error())
-		return
-	}
-	v.TmpID = id // l'ID canonico viene dall'URL, non dal body
-	if err := db.UpdateVoceInventario(r.Context(), v); err != nil {
-		writeError(w, http.StatusNotFound, err.Error())
-		return
-	}
-	w.WriteHeader(http.StatusNoContent)
 }
 
-func handleDeleteVoceInventario(w http.ResponseWriter, r *http.Request) {
-	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
-	if err != nil {
-		writeError(w, http.StatusBadRequest, "id non valido")
-		return
+func handleDeleteVoceInventario(auditor audit.Logger) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
+		if err != nil {
+			writeError(w, http.StatusBadRequest, "id non valido")
+			return
+		}
+		v, err := db.GetVoceInventario(r.Context(), id)
+		if err != nil {
+			writeError(w, http.StatusNotFound, err.Error())
+			return
+		}
+		if err := db.DeleteVoceInventario(r.Context(), id); err != nil {
+			writeError(w, http.StatusInternalServerError, err.Error())
+			return
+		}
+		auditor.Log(r.Context(), audit.Entry{
+			Action:       audit.DELETE,
+			ResourceType: "inventory",
+			ResourceID:   strconv.FormatInt(id, 10),
+			Payload:      v,
+		})
+		w.WriteHeader(http.StatusNoContent)
 	}
-	if err := db.DeleteVoceInventario(r.Context(), id); err != nil {
-		writeError(w, http.StatusNotFound, err.Error())
-		return
-	}
-	w.WriteHeader(http.StatusNoContent)
 }

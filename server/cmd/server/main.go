@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"discotec/server/internal/api"
+	"discotec/server/internal/audit"
 	"discotec/server/internal/db"
 	"discotec/server/internal/discogs"
 	"discotec/server/internal/services"
@@ -55,6 +56,23 @@ func main() {
 	}
 	hub := ws.New()
 
+	auditLogDir := os.Getenv("AUDIT_LOG_DIR")
+	if auditLogDir == "" {
+		auditLogDir = "/tmp/discotec-audit"
+		log.Printf("[audit] AUDIT_LOG_DIR non impostato: uso %s", auditLogDir)
+	}
+	if err := os.MkdirAll(auditLogDir, 0755); err != nil {
+		log.Fatalf("[audit] MkdirAll %s: %v", auditLogDir, err)
+	}
+
+	backupDir := os.Getenv("BACKUP_DIR")
+	backupFallback := os.Getenv("BACKUP_DIR_FALLBACK")
+	if backupFallback == "" {
+		backupFallback = "/var/discotec/backup-fallback"
+	}
+
+	auditor := audit.New(auditLogDir, db.GestionalePool)
+
 	addr := os.Getenv("SERVER_ADDR")
 	if addr == "" {
 		addr = ":8080"
@@ -62,7 +80,7 @@ func main() {
 
 	srv := &http.Server{
 		Addr:         addr,
-		Handler:      api.NewRouter(lookupSvc, hub, wsToken),
+		Handler:      api.NewRouter(lookupSvc, hub, wsToken, auditor, backupDir, backupFallback),
 		ReadTimeout:  15 * time.Second,
 		WriteTimeout: 30 * time.Second,
 		IdleTimeout:  60 * time.Second,
@@ -76,6 +94,18 @@ func main() {
 	}()
 
 	go spawnImporter(ctx)
+
+	if backupDir != "" {
+		go audit.RunScheduler(ctx, audit.BackupConfig{
+			Auditor:        auditor,
+			BackupDir:      backupDir,
+			BackupFallback: backupFallback,
+			PgDumpBin:      os.Getenv("PG_DUMP_BIN"),
+			PgDumpConn:     os.Getenv("PG_DUMP_CONN"),
+		})
+	} else {
+		log.Println("[backup] BACKUP_DIR non impostato: scheduler backup disabilitato")
+	}
 
 	<-ctx.Done()
 	log.Println("[main] shutdown in corso...")

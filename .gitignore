@@ -11,12 +11,15 @@ server/discogs-import
 
 # Dipendenze (si scaricano con go mod tidy o npm install)
 vendor/
-frontend/node_modules/
-frontend/dist/
+**/node_modules/
+**/dist/
 
-# File generati da Wails (Opzionale: alcuni preferiscono committarli, 
-# ma se lavori da solo puoi tenerli per coerenza)
-# frontend/wailsjs/
+# File generati da Wails (si rigenerano con `wails dev`)
+**/wailsjs/
+client/frontend/package.json.md5
+
+# Screenshot e mockup locali
+client/screen v2/
 
 # Configurazione IDE e varie
 .vscode/

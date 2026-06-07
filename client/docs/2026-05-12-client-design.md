@@ -9,6 +9,7 @@
 Il client è un'applicazione desktop Windows (`.exe`) costruita con **Wails v2**.
 
 Wails combina due parti:
+
 - **Go** — crea la finestra nativa, legge file dal disco, confeziona tutto in un `.exe`
 - **Svelte + TypeScript** — la UI che l'operatore vede, gira dentro la finestra come una pagina web
 
@@ -20,7 +21,7 @@ Le due parti si parlano: Svelte può chiamare funzioni Go esposte via Wails bind
 
 ## 2. Struttura del progetto
 
-```
+```bash 
 client/
 ├── main.go              ← avvia Wails, carica config.json, crea finestra
 ├── app.go               ← struct App: espone GetConfig() a Svelte
@@ -58,7 +59,7 @@ Ogni postazione ha un `config.json` nella directory dell'eseguibile, impostato a
 ```
 
 | Campo | Descrizione |
-|---|---|
+| --- | --- |
 | `station` | Nome della postazione — usato nell'audit log e mostrato in UI |
 | `server_url` | URL base del server Go (REST + WebSocket) |
 | `ws_token` | Token di autenticazione WebSocket (deve corrispondere a `WS_TOKEN` nel `.env` del server) |
@@ -91,7 +92,7 @@ Svelte chiama `GetConfig()` una volta all'avvio. Da quel momento, `server_url` v
 
 Non si usa una libreria di routing. La navigazione è gestita da uno **store Svelte** in `App.svelte`:
 
-```
+```text
 currentScreen: "home" | "vendita" | "ricerca" | "magazzino" | "modifica"
 ```
 
@@ -116,11 +117,13 @@ In futuro, gli eventi che arrivano via WS (es. un altro client ha aggiornato l'i
 ## 7. Homepage (`Home.svelte`)
 
 **Contenuto:**
+
 - 4 bottoni grandi: **Vendita**, **Ricerca**, **Magazzino**, **Modifica**
 - Indicatore stato server: pallino verde/rosso + testo ("Connesso" / "Server non raggiungibile")
 - Nome postazione (es. "Cassa") — letto da `config.json`
 
 **Comportamento:**
+
 - Clic su un bottone → aggiorna `currentScreen` in `App.svelte` → appare la schermata corrispondente
 - Lo stato della connessione è live: se il server va giù mentre si è in homepage, il pallino diventa rosso senza ricaricare la pagina
 
@@ -131,7 +134,7 @@ In futuro, gli eventi che arrivano via WS (es. un altro client ha aggiornato l'i
 I componenti seguenti verranno aggiunti in sessioni successive, uno alla volta:
 
 | Schermata | File | Flusso |
-|---|---|---|
+| --- | --- | --- |
 | `Vendita.svelte` | `screens/Vendita.svelte` | Barcode → fetch → mostra prodotto |
 | `Ricerca.svelte` | `screens/Ricerca.svelte` | Testo → lista risultati → dettaglio |
 | `Magazzino.svelte` | `screens/Magazzino.svelte` | Barcode → ricerca 3 livelli → carico |

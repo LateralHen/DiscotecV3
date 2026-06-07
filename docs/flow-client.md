@@ -12,7 +12,6 @@ Questo flusso descrive i passaggi per avviare la vendita di un articolo tramite 
 
 ### 1.1. Diagramma di Sequenza
 
-
 ```mermaid
 sequenceDiagram
     autonumber
@@ -34,7 +33,6 @@ sequenceDiagram
 Questo flusso permette all'operatore di consultare il catalogo attraverso una ricerca testuale o per filtri, passando per una panoramica generale prima di arrivare al dettaglio.
 
 ### 2.1. Diagramma di Sequenza
-
 
 ```mermaid
 sequenceDiagram
@@ -76,7 +74,6 @@ Ricevuto. Trattandosi di una parte cruciale, iniziamo con una bozza solida che c
 Questo flusso gestisce l'ingresso di nuova merce a sistema, permettendo di aggiornare le quantità esistenti o di inserire nuovi prodotti nel database tramite una ricerca a cascata.
 
 ### 3.1. Diagramma di Sequenza
-
 
 ```mermaid
 sequenceDiagram
@@ -140,42 +137,38 @@ sequenceDiagram
 Quando il barcode è presente, il sistema interroga le sorgenti in questo ordine rigoroso:
 
 1. **Livello 1: `discotec_db` (Locale)**: Cerca nel database storico del negozio. Se esiste, il prodotto è già stato gestito in passato.
-    
-2. **Livello 2: `discogs_db` (Offline Dump)**: Se non è in locale, interroga il database offline di Discogs per recuperare i metadati tecnici (artista, titolo, label).
-    
-3. Livello 3: **Discogs API (Online)**: Ultima risorsa; interroga i server di Discogs via web per novità o prodotti non presenti nel dump locale.
-    
 
+2. **Livello 2: `discogs_db` (Offline Dump)**: Se non è in locale, interroga il database offline di Discogs per recuperare i metadati tecnici (artista, titolo, label).
+
+3. Livello 3: **Discogs API (Online)**: Ultima risorsa; interroga i server di Discogs via web per novità o prodotti non presenti nel dump locale.
+  
 ### 3.4. Gestione Caso Limite: Assenza di Barcode
 
 Se l'articolo è sprovvisto di codice a barre (es. usato d'epoca o edizioni speciali):
 
 - **Generazione Identificativo**: Il sistema genera un codice **EAN-13** univoco.
-    
-- **Standard Interno**: Il codice segue la struttura EAN ma utilizza un **prefisso dedicato** all'uso interno per evitare conflitti con prodotti commerciali futuri.
-    
-- **Check Digit**: Il sistema calcola automaticamente la tredicesima cifra di controllo per garantire la compatibilità con gli scanner.
-    
 
+- **Standard Interno**: Il codice segue la struttura EAN ma utilizza un **prefisso dedicato** all'uso interno per evitare conflitti con prodotti commerciali futuri.
+
+- **Check Digit**: Il sistema calcola automaticamente la tredicesima cifra di controllo per garantire la compatibilità con gli scanner.
+  
 ### 3.5. Fase Finale: Il Carico
 
 Una volta che il prodotto è stato identificato (o creato):
 
 1. L'operatore visualizza i dati precompilati nella maschera.
-    
+
 2. Inserisce il **numero di copie** in arrivo.
-    
+
 3. Verifica o modifica il **prezzo di vendita**.
-    
+
 4. Conferma l'operazione: il sistema aggiorna le giacenze in `discotec_db` e riporta l'utente alla **Homepage**.
-    
 
 ## 4. Modifica Scheda Prodotto
 
 Questo flusso permette di correggere errori di inserimento o aggiornare i metadati di un articolo già presente nel database locale.
 
 ### 4.1. Diagramma di Sequenza
-
 
 ``` mermaid
 sequenceDiagram
@@ -206,5 +199,5 @@ sequenceDiagram
 ### 4.3. Note sul Comportamento
 
 - **Integrità del Barcode**: Se l'operatore modifica il codice a barre di un prodotto esistente, il sistema effettua un controllo per evitare la creazione di duplicati accidentali in `discotec_db`.
-    
+
 - **Sincronizzazione**: Ogni modifica effettuata qui ha effetto immediato sulla visibilità del prodotto sia nel flusso di **Vendita** che in quello di **Ricerca**.

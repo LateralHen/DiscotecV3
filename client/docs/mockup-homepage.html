@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DiscotecV3 — Mockup</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:          #0d0d0f;
+      --surface:     #17171c;
+      --surface2:    #1e1e26;
+      --border:      #2a2a35;
+      --accent:      #7c3aed;
+      --accent-hi:   #a855f7;
+      --accent-glow: rgba(124, 58, 237, 0.3);
+      --text:        #e8e8f0;
+      --muted:       #6b6b80;
+      --green:       #22c55e;
+      --red:         #ef4444;
+    }
+
+    html, body {
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      user-select: none;
+    }
+
+    .app {
+      height: 100vh;
+      display: grid;
+      grid-template-rows: 40px 1fr;
+    }
+
+    /* ── Topbar ── */
+    .topbar {
+      display: flex;
+      align-items: stretch;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+      position: relative;
+      z-index: 100;
+    }
+
+    /* logo/nome app a sinistra */
+    .app-title {
+      display: flex;
+      align-items: center;
+      padding: 0 16px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--accent-hi);
+      border-right: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    /* menu items */
+    .menu-list {
+      display: flex;
+      align-items: stretch;
+      list-style: none;
+      flex: 1;
+    }
+
+    .menu-item {
+      position: relative;
+    }
+
+    .menu-trigger {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      padding: 0 16px;
+      height: 100%;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--muted);
+      cursor: pointer;
+      border: none;
+      background: transparent;
+      transition: color 0.15s, background 0.15s;
+      white-space: nowrap;
+    }
+
+    .menu-trigger:hover,
+    .menu-item.open .menu-trigger {
+      color: var(--text);
+      background: var(--surface2);
+    }
+
+    .menu-trigger .arrow {
+      font-size: 9px;
+      opacity: 0.5;
+      transition: transform 0.15s;
+    }
+    .menu-item.open .arrow { transform: rotate(180deg); opacity: 1; }
+
+    /* dropdown */
+    .dropdown {
+      display: none;
+      position: absolute;
+      top: 100%;
+      left: 0;
+      min-width: 200px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-top: none;
+      border-radius: 0 0 8px 8px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+      overflow: hidden;
+    }
+    .menu-item.open .dropdown { display: block; }
+
+    .dropdown-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 9px 16px;
+      font-size: 13px;
+      color: var(--muted);
+      cursor: pointer;
+      transition: background 0.12s, color 0.12s;
+      gap: 24px;
+    }
+    .dropdown-item:hover {
+      background: rgba(124, 58, 237, 0.12);
+      color: var(--text);
+    }
+    .dropdown-item .item-label { flex: 1; }
+    .dropdown-item .item-kbd {
+      font-size: 10px;
+      font-family: 'Courier New', monospace;
+      color: var(--accent-hi);
+      background: rgba(124,58,237,0.15);
+      border: 1px solid rgba(124,58,237,0.25);
+      border-radius: 3px;
+      padding: 1px 5px;
+      white-space: nowrap;
+    }
+
+    .dropdown-sep {
+      height: 1px;
+      background: var(--border);
+      margin: 4px 0;
+    }
+
+    /* status a destra */
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 0 16px;
+      font-size: 12px;
+      color: var(--muted);
+      border-left: 1px solid var(--border);
+      margin-left: auto;
+    }
+
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 5px var(--green);
+      transition: background 0.3s, box-shadow 0.3s;
+      flex-shrink: 0;
+    }
+    .dot.offline { background: var(--red); box-shadow: 0 0 5px var(--red); }
+
+    #statusLabel { transition: color 0.3s; }
+    .status-online  #statusLabel { color: var(--green); }
+    .status-offline #statusLabel { color: var(--red); }
+
+    /* ── Welcome screen ── */
+    .welcome {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+    }
+
+    .station-label {
+      font-size: 13px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .station-value {
+      font-size: 48px;
+      font-weight: 700;
+      color: var(--text);
+      letter-spacing: -0.02em;
+    }
+
+    .welcome-hint {
+      margin-top: 8px;
+      font-size: 12px;
+      color: var(--border);
+    }
+
+    /* ── Demo toggle ── */
+    .demo-toggle {
+      position: fixed;
+      bottom: 12px;
+      right: 12px;
+      font-size: 11px;
+      padding: 5px 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .demo-toggle:hover { color: var(--text); }
+  </style>
+</head>
+<body>
+
+<div class="app">
+
+  <!-- Topbar -->
+  <header class="topbar">
+    <div class="app-title">DiscotecV3</div>
+
+    <ul class="menu-list">
+
+      <li class="menu-item" id="menu-vendita">
+        <button class="menu-trigger">
+          Vendita <span class="arrow">▾</span>
+        </button>
+        <div class="dropdown">
+          <div class="dropdown-item" data-action="nuova-vendita">
+            <span class="item-label">Nuova vendita</span>
+            <span class="item-kbd">F1</span>
+          </div>
+        </div>
+      </li>
+
+      <li class="menu-item" id="menu-ricerca">
+        <button class="menu-trigger">
+          Ricerca <span class="arrow">▾</span>
+        </button>
+        <div class="dropdown">
+          <div class="dropdown-item" data-action="ricerca-catalogo">
+            <span class="item-label">Cerca nel catalogo</span>
+            <span class="item-kbd">F2</span>
+          </div>
+        </div>
+      </li>
+
+      <!-- placeholder per menu futuri -->
+      <li class="menu-item" id="menu-altro">
+        <button class="menu-trigger" style="opacity:0.35; cursor:default;">
+          … <span class="arrow">▾</span>
+        </button>
+      </li>
+
+    </ul>
+
+    <!-- Status connessione -->
+    <div class="topbar-right status-online" id="statusEl">
+      <div class="dot" id="dot"></div>
+      <span id="statusLabel">Connesso</span>
+      <span style="color:var(--border)">|</span>
+      <span id="stationName" style="color:var(--muted)">Cassa</span>
+    </div>
+  </header>
+
+  <!-- Welcome screen -->
+  <main class="welcome">
+    <span class="station-label">Postazione</span>
+    <span class="station-value" id="welcomeStation">Cassa</span>
+    <span class="welcome-hint">Seleziona un'operazione dal menu in alto</span>
+  </main>
+
+</div>
+
+<button class="demo-toggle" id="toggleStatus">[ demo: simula disconnessione ]</button>
+
+<script>
+  // Chiudi dropdown cliccando fuori
+  document.addEventListener('click', e => {
+    if (!e.target.closest('.menu-item')) {
+      document.querySelectorAll('.menu-item').forEach(m => m.classList.remove('open'));
+    }
+  });
+
+  // Apri/chiudi dropdown
+  document.querySelectorAll('.menu-trigger').forEach(btn => {
+    btn.addEventListener('click', e => {
+      e.stopPropagation();
+      const item = btn.closest('.menu-item');
+      const wasOpen = item.classList.contains('open');
+      document.querySelectorAll('.menu-item').forEach(m => m.classList.remove('open'));
+      if (!wasOpen) item.classList.add('open');
+    });
+  });
+
+  // Azioni dropdown
+  document.querySelectorAll('.dropdown-item').forEach(item => {
+    item.addEventListener('click', () => {
+      const action = item.dataset.action;
+      alert(`→ Azione: ${action}\n(nell'app reale apre la schermata)`);
+      document.querySelectorAll('.menu-item').forEach(m => m.classList.remove('open'));
+    });
+  });
+
+  // Tasti rapidi
+  document.addEventListener('keydown', e => {
+    const map = { 'F1': 'nuova-vendita', 'F2': 'ricerca-catalogo' };
+    if (map[e.key]) {
+      e.preventDefault();
+      alert(`→ Azione: ${map[e.key]}\n(nell'app reale apre la schermata)`);
+    }
+  });
+
+  // Demo toggle connessione
+  let online = true;
+  document.getElementById('toggleStatus').addEventListener('click', () => {
+    online = !online;
+    const el = document.getElementById('statusEl');
+    const dot = document.getElementById('dot');
+    const lbl = document.getElementById('statusLabel');
+    el.className = (online ? 'topbar-right status-online' : 'topbar-right status-offline');
+    dot.className = 'dot' + (online ? '' : ' offline');
+    lbl.textContent = online ? 'Connesso' : 'Non raggiungibile';
+    document.getElementById('toggleStatus').textContent =
+      online ? '[ demo: simula disconnessione ]' : '[ demo: simula connessione ]';
+  });
+</script>
+
+</body>
+</html>

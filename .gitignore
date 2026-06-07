@@ -28,6 +28,7 @@ frontend/dist/
 *.db
 *.sqlite
 .env
+client/config.json
 
 # Worktrees
 .worktrees/

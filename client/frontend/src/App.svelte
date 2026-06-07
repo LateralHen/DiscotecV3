@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte'
   import { connected, connectWS } from './lib/connection'
+  import Vendita from './screens/Vendita.svelte'
 
   type Action =
     | 'vendita:barcode'
@@ -44,6 +45,7 @@
   let openMenu: string | null = null
   let currentAction: Action | null = null
   let station = '…'
+  let serverUrl = ''
 
   function toggleMenu(id: string) {
     openMenu = openMenu === id ? null : id
@@ -59,6 +61,7 @@
       const { GetConfig } = await import('$wails/go/main/App')
       const cfg = await GetConfig()
       station = cfg.Station ?? 'Dev'
+      serverUrl = cfg.ServerURL ?? ''
       if (cfg.WSToken) connectWS(cfg.ServerURL, cfg.WSToken)
     } catch {
       station = 'Dev'
@@ -106,7 +109,9 @@
   </header>
 
   <div class="body">
-    <!-- pannelli da implementare — currentAction: {currentAction ?? 'nessuna'} -->
+    {#if currentAction === 'vendita:barcode'}
+      <Vendita {serverUrl} on:close={() => { currentAction = null }} />
+    {/if}
   </div>
 </div>
 

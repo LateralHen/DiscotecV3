@@ -47,6 +47,15 @@
   let station = '…'
   let serverUrl = ''
 
+  async function uscita() {
+    try {
+      const { Quit } = await import('$wails/runtime/runtime')
+      Quit()
+    } catch {
+      window.close()
+    }
+  }
+
   function toggleMenu(id: string) {
     openMenu = openMenu === id ? null : id
   }
@@ -98,6 +107,9 @@
           {/if}
         </div>
       {/each}
+      <button class="menu-trigger uscita" on:click={uscita}>
+        Uscita
+      </button>
     </nav>
 
     <div class="status" class:online={$connected} class:offline={!$connected}>
@@ -176,6 +188,11 @@
   .menu-item.open .menu-trigger {
     color: var(--text);
     background: var(--surface2);
+  }
+
+  .uscita:hover {
+    color: var(--red) !important;
+    background: rgba(239, 68, 68, 0.08) !important;
   }
 
   .arrow {

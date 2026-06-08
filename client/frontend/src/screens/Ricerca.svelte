@@ -340,7 +340,7 @@
   .field { display: flex; flex-direction: column; gap: 4px; }
 
   label {
-    font-size: var(--fs-xs);
+    font-size: var(--fs);
     font-weight: 600;
     letter-spacing: 0.06em;
     text-transform: uppercase;
@@ -424,7 +424,7 @@
 
   .btn-sec {
     padding: 4px 14px;
-    font-size: var(--fs-sm);
+    font-size: var(--fs);
     background: transparent;
     color: var(--muted);
     border: 1px solid var(--border);
@@ -462,7 +462,7 @@
   th {
     padding: 7px 12px;
     text-align: left;
-    font-size: var(--fs-xs);
+    font-size: var(--fs);
     font-weight: 600;
     letter-spacing: 0.06em;
     text-transform: uppercase;
@@ -485,7 +485,7 @@
   tr:hover td { background: rgba(124, 58, 237, 0.08); cursor: pointer; }
   tr.zero td  { color: var(--muted); }
 
-  .mono { font-family: 'Courier New', monospace; font-size: var(--fs-sm); letter-spacing: 0.03em; }
+  .mono { font-family: 'Courier New', monospace; font-size: var(--fs); letter-spacing: 0.03em; }
 
   /* ── Detail ── */
   .detail-scroll {
@@ -529,7 +529,7 @@
   .dfield.narrow { flex: 0 0 80px; }
 
   .dfield label {
-    font-size: var(--fs-tiny);
+    font-size: var(--fs);
     font-weight: 600;
     letter-spacing: 0.07em;
     text-transform: uppercase;
@@ -552,5 +552,5 @@
 
   .dfield input.val-red    { color: var(--red); }
   .dfield input.val-accent { color: var(--accent-hi); font-weight: 600; }
-  .dfield input.mono       { font-family: 'Courier New', monospace; font-size: var(--fs-sm); color: var(--text); }
+  .dfield input.mono       { font-family: 'Courier New', monospace; font-size: var(--fs); color: var(--text); }
 </style>

@@ -11,7 +11,7 @@
   --muted:       #5c5c88; /* Muted */
   --green:       #15803d; /* Green (status) */
   --red:         #dc2626; /* Red (status) */
-  --fs:          14px;      /* Font Size testo principale */
+  --fs:          20px;      /* Font Size testo principale */
   --fs-sm:       12px;      /* Font Size piccolo testo secondario */
   --fs-xs:       11px;      /* Font Size extra-piccolo intestazione tabella, label form */
   --fs-tiny:     10px;      /* Font Size tiny label dettaglio articolo */

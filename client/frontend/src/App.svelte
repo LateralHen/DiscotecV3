@@ -7,15 +7,15 @@
   type RicercaMode = 'globale' | 'marca' | 'autore' | 'esecutore' | 'titolo' | 'genere'
 
   type Action =
-    | 'vendita:barcode'
+    | 'vendita:barcode' | 'ricerca:barcode'
     | 'ricerca:globale' | 'ricerca:marca' | 'ricerca:autore'
     | 'ricerca:esecutore' | 'ricerca:titolo' | 'ricerca:genere'
     | 'magazzino:carico'
     | 'modifica:scheda'
 
-  const MENU: { id: string; label: string; action?: Action; items?: { action: Action; label: string }[] }[] = [
+  const MENU: { id: string; label: string; action?: Action; items?: { action?: Action; label: string }[] }[] = [
     {
-      id: 'vendita', label: 'Vendita', action: 'vendita:barcode'
+      id: 'Articoli', label: 'Articoli', action: 'ricerca:barcode'
     },
     {
       id: 'ricerca', label: 'Ricerca',
@@ -29,17 +29,31 @@
       ],
     },
     {
-      id: 'magazzino', label: 'Magazzino',
+      id: 'fornitori', label: 'Fornitori' ,
       items: [
-        { action: 'magazzino:carico', label: 'Carico merce' },
-      ],
+        {label: 'Elenco'},
+        {label: 'Stampa'},
+      ]
     },
     {
-      id: 'modifica', label: 'Modifica',
-      items: [
-        { action: 'modifica:scheda', label: 'Scheda articolo' },
-      ],
+      id: 'vendita', label: 'Vendita', action: 'vendita:barcode'
     },
+    {
+      id: 'Stampa', label: 'Stampa',
+      items: [
+        {label: 'Per titolo'},
+        {label: 'Fornitori'},
+        {label: 'Marca'},
+        {label: 'Autore'},
+        {label: 'Esecutore'},
+        {label:'Venduti distribuzione'},
+        {label:'Venduti'},
+      ]
+    },
+    {
+      id: 'servizio', label: 'Servizio',
+    },
+
   ]
 
   let openMenu: string | null = null
@@ -167,7 +181,7 @@
     display: flex;
     align-items: center;
     padding: 0 16px;
-    font-size: var(--fs-sm);
+    font-size: var(--fs);
     font-weight: 700;
     letter-spacing: 0.1em;
     text-transform: uppercase;
@@ -262,7 +276,7 @@
     align-items: center;
     gap: 8px;
     padding: 0 16px;
-    font-size: var(--fs-sm);
+    font-size: var(--fs);
     margin-left: auto;
     border-left: 1px solid var(--border);
   }

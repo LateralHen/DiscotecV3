@@ -1,21 +1,26 @@
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
 :root {
-  --bg:          #0d0d0f;
-  --surface:     #17171c;
-  --surface2:    #26263a;
-  --border:      #3d3d52;
-  --accent:      #7c3aed;
-  --accent-hi:   #a855f7;
-  --text:        #f0f0f8;
-  --muted:       #a0a0bc;
-  --green:       #22c55e;
-  --red:         #ef4444;
+  --bg:          #f0f0f5; /* Background */
+  --surface:     #ffffff; /* Surface */
+  --surface2:    #e8e8f2; /* Surface 2 */
+  --border:      #c0c0d4; /* Border */
+  --accent:      #7c3aed; /* Accent */
+  --accent-hi:   #6d28d9; /* Accent High */
+  --text:        #111128; /* Text color*/
+  --muted:       #5c5c88; /* Muted */
+  --green:       #15803d; /* Green (status) */
+  --red:         #dc2626; /* Red (status) */
+  --fs:          14px;      /* Font Size testo principale */
+  --fs-sm:       12px;      /* Font Size piccolo testo secondario */
+  --fs-xs:       11px;      /* Font Size extra-piccolo intestazione tabella, label form */
+  --fs-tiny:     10px;      /* Font Size tiny label dettaglio articolo */
 }
 
 html, body {
   height: 100%;
   background: var(--bg);
+  color-scheme: light;
   color: var(--text);
   font-family: 'Segoe UI', system-ui, sans-serif;
   user-select: none;

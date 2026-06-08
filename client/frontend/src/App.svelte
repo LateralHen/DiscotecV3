@@ -2,6 +2,9 @@
   import { onMount } from 'svelte'
   import { connected, connectWS } from './lib/connection'
   import Vendita from './screens/Vendita.svelte'
+  import Ricerca from './screens/Ricerca.svelte'
+
+  type RicercaMode = 'globale' | 'marca' | 'autore' | 'esecutore' | 'titolo' | 'genere'
 
   type Action =
     | 'vendita:barcode'
@@ -10,12 +13,9 @@
     | 'magazzino:carico'
     | 'modifica:scheda'
 
-  const MENU: { id: string; label: string; items: { action: Action; label: string }[] }[] = [
+  const MENU: { id: string; label: string; action?: Action; items?: { action: Action; label: string }[] }[] = [
     {
-      id: 'vendita', label: 'Vendita',
-      items: [
-        { action: 'vendita:barcode', label: 'Per codice a barre' },
-      ],
+      id: 'vendita', label: 'Vendita', action: 'vendita:barcode'
     },
     {
       id: 'ricerca', label: 'Ricerca',
@@ -46,6 +46,10 @@
   let currentAction: Action | null = null
   let station = '…'
   let serverUrl = ''
+
+  $: ricercaMode = currentAction?.startsWith('ricerca:')
+    ? (currentAction.split(':')[1] as RicercaMode)
+    : null
 
   async function uscita() {
     try {
@@ -84,27 +88,38 @@
   <header class="topbar">
     <span class="logo">DiscotecV3</span>
 
-    <nav class="nav">
+<nav class="nav">
       {#each MENU as menu}
         <div class="menu-item" class:open={openMenu === menu.id}>
-          <button
-            class="menu-trigger"
-            on:click|stopPropagation={() => toggleMenu(menu.id)}
-          >
-            {menu.label} <span class="arrow">▾</span>
-          </button>
-          {#if openMenu === menu.id}
-            <div class="dropdown">
-              {#each menu.items as item}
-                <button
-                  class="dropdown-item"
-                  on:click={() => selectAction(item.action)}
-                >
-                  {item.label}
-                </button>
-              {/each}
-            </div>
+          
+          {#if menu.items}
+            <button
+              class="menu-trigger"
+              on:click|stopPropagation={() => toggleMenu(menu.id)}
+            >
+              {menu.label} <span class="arrow">▾</span>
+            </button>
+            {#if openMenu === menu.id}
+              <div class="dropdown">
+                {#each menu.items as item}
+                  <button
+                    class="dropdown-item"
+                    on:click={() => selectAction(item.action)}
+                  >
+                    {item.label}
+                  </button>
+                {/each}
+              </div>
+            {/if}
+          {:else if menu.action}
+            <button
+              class="menu-trigger"
+              on:click={() => { if (menu.action) selectAction(menu.action) }}
+            >
+              {menu.label}
+            </button>
           {/if}
+
         </div>
       {/each}
       <button class="menu-trigger uscita" on:click={uscita}>
@@ -123,6 +138,10 @@
   <div class="body">
     {#if currentAction === 'vendita:barcode'}
       <Vendita {serverUrl} on:close={() => { currentAction = null }} />
+    {:else if ricercaMode}
+      {#key currentAction}
+        <Ricerca mode={ricercaMode} {serverUrl} on:close={() => { currentAction = null }} />
+      {/key}
     {/if}
   </div>
 </div>
@@ -148,7 +167,7 @@
     display: flex;
     align-items: center;
     padding: 0 16px;
-    font-size: 12px;
+    font-size: var(--fs-sm);
     font-weight: 700;
     letter-spacing: 0.1em;
     text-transform: uppercase;
@@ -174,7 +193,7 @@
     gap: 5px;
     padding: 0 16px;
     height: 100%;
-    font-size: 13px;
+    font-size: var(--fs);
     font-weight: 500;
     color: var(--muted);
     background: transparent;
@@ -215,7 +234,7 @@
     border: 1px solid var(--border);
     border-top: none;
     border-radius: 0 0 6px 6px;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
     overflow: hidden;
   }
 
@@ -223,7 +242,7 @@
     display: block;
     width: 100%;
     padding: 9px 16px;
-    font-size: 13px;
+    font-size: var(--fs);
     text-align: left;
     color: var(--muted);
     background: transparent;
@@ -243,7 +262,7 @@
     align-items: center;
     gap: 8px;
     padding: 0 16px;
-    font-size: 12px;
+    font-size: var(--fs-sm);
     margin-left: auto;
     border-left: 1px solid var(--border);
   }
@@ -269,5 +288,6 @@
   /* ── Body ── */
   .body {
     overflow: hidden;
+    height: 100%;
   }
 </style>

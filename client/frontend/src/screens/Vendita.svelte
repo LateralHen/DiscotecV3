@@ -156,13 +156,13 @@
     border: 1px solid var(--border);
     border-radius: 6px;
     overflow: hidden;
-    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.12);
   }
 
   .panel-header {
     background: var(--accent);
     color: #fff;
-    font-size: 13px;
+    font-size: var(--fs);
     font-weight: 600;
     padding: 8px 14px;
     letter-spacing: 0.03em;
@@ -186,7 +186,7 @@
   label {
     width: 70px;
     flex-shrink: 0;
-    font-size: 12px;
+    font-size: var(--fs-sm);
     color: var(--muted);
     text-align: right;
   }
@@ -197,7 +197,7 @@
     border: 1px solid var(--border);
     border-radius: 4px;
     padding: 5px 8px;
-    font-size: 13px;
+    font-size: var(--fs);
     color: var(--text);
     outline: none;
     font-family: inherit;
@@ -223,7 +223,7 @@
 
   /* ── Esistenza ── */
   .esistenza-label {
-    font-size: 12px;
+    font-size: var(--fs-sm);
     color: var(--muted);
     white-space: nowrap;
   }
@@ -232,13 +232,13 @@
 
   /* ── Messaggi ── */
   .errore {
-    font-size: 12px;
+    font-size: var(--fs-sm);
     color: var(--red);
     padding: 4px 0;
   }
 
   .messaggio {
-    font-size: 12px;
+    font-size: var(--fs-sm);
     color: var(--green);
     padding: 4px 0;
   }
@@ -252,7 +252,7 @@
 
   button {
     padding: 6px 20px;
-    font-size: 13px;
+    font-size: var(--fs);
     border-radius: 4px;
     cursor: pointer;
     border: 1px solid var(--border);

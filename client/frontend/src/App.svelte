@@ -4,7 +4,7 @@
   import Vendita from './screens/Vendita.svelte'
   import Ricerca from './screens/Ricerca.svelte'
 
-  type RicercaMode = 'globale' | 'marca' | 'autore' | 'esecutore' | 'titolo' | 'genere'
+  type RicercaMode = 'barcode' | 'globale' | 'marca' | 'autore' | 'esecutore' | 'titolo' | 'genere'
 
   type Action =
     | 'vendita:barcode' | 'ricerca:barcode'

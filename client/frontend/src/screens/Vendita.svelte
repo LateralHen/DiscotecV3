@@ -14,6 +14,7 @@
   }
 
   let barcodeEl: HTMLInputElement
+  let clienteEl: HTMLInputElement
   let barcode = ''
   let quantita = 1
   let cliente = ''
@@ -66,7 +67,16 @@
   function esci() {
     dispatch('close')
   }
+
+  // Barra spaziatrice = Conferma, tranne nel campo Cliente (dove lo spazio serve a scrivere)
+  function onSpazioConferma(e: KeyboardEvent) {
+    if (e.key !== ' ' || !prodotto || e.target === clienteEl) return
+    e.preventDefault()
+    conferma()
+  }
 </script>
+
+<svelte:window on:keydown={onSpazioConferma} />
 
 <div class="panel">
   <div class="panel-header">
@@ -131,7 +141,7 @@
 
     <div class="row">
       <label>Cliente</label>
-      <input bind:value={cliente} disabled={!prodotto} placeholder="opzionale" />
+      <input bind:this={clienteEl} bind:value={cliente} disabled={!prodotto} placeholder="opzionale" />
     </div>
 
     {#if errore}

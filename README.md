@@ -45,15 +45,15 @@ Il server spawna il daemon `discogs-import` come sottoprocesso con backoff autom
 
 ## Stack tecnologico
 
-| Componente | Tecnologia |
-| --- | --- |
-| Server | Go 1.25, stdlib `net/http` (pattern Go 1.22+), nessun framework |
-| DB driver | `pgx/v5` + `pgxpool`, nessun ORM |
-| Config | `godotenv` + file `.env` |
-| Client | Wails v2 + Svelte 3 + TypeScript + Vite |
-| Deploy target | Windows 10 |
-| Database | Un istanza PostgreSQL 15+ con due db locali: `discotec_db` gestionale, `discogs_db` per import |
-| Discogs | API REST v2 (fallback) + dump mensile locale (primario) |
+| Componente    | Tecnologia                                                                                     |
+| ------------- | ---------------------------------------------------------------------------------------------- |
+| Server        | Go 1.25, stdlib `net/http` (pattern Go 1.22+), nessun framework                                |
+| DB driver     | `pgx/v5` + `pgxpool`, nessun ORM                                                               |
+| Config        | `godotenv` + file `.env`                                                                       |
+| Client        | Wails v2 + Svelte 3 + TypeScript + Vite                                                        |
+| Deploy target | Windows 10                                                                                     |
+| Database      | Un istanza PostgreSQL 15+ con due db locali: `discotec_db` gestionale, `discogs_db` per import |
+| Discogs       | API REST v2 (fallback) + dump mensile locale (primario)                                        |
 
 ---
 

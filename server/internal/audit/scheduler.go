@@ -10,7 +10,9 @@ import (
 	"time"
 )
 
-var slots = []int{13, 19}
+// slots sono le ore dei backup in ORA LOCALE del PC (time.Local).
+// last-backup.txt resta in UTC RFC3339: i confronti tra istanti funzionano comunque.
+var slots = []int{14, 19}
 
 // NextSlot returns the next backup slot time after now.
 func NextSlot(now time.Time) time.Time {
@@ -65,13 +67,13 @@ type BackupConfig struct {
 
 // RunScheduler starts the backup goroutine. It runs until ctx is cancelled.
 func RunScheduler(ctx context.Context, cfg BackupConfig) {
-	if MissedSlots(cfg.BackupDir, time.Now().UTC()) {
+	if MissedSlots(cfg.BackupDir, time.Now()) {
 		log.Println("[backup] slot mancato rilevato, eseguo backup immediato")
 		runBackup(ctx, cfg)
 	}
 
 	for {
-		next := NextSlot(time.Now().UTC())
+		next := NextSlot(time.Now())
 		delay := time.Until(next)
 		log.Printf("[backup] prossimo backup alle %s (tra %v)", next.Format("15:04"), delay.Round(time.Minute))
 
@@ -95,7 +97,7 @@ func runBackup(ctx context.Context, cfg BackupConfig) {
 		return
 	}
 
-	dumpPath := filepath.Join(destDir, fmt.Sprintf("backup-%s.sql", time.Now().UTC().Format("20060102-15")))
+	dumpPath := filepath.Join(destDir, fmt.Sprintf("backup-%s.sql", time.Now().Format("20060102-15")))
 	bin := cfg.PgDumpBin
 	if bin == "" {
 		bin = "pg_dump"

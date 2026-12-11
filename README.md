@@ -2,6 +2,8 @@
 
 Applicazione desktop per la gestione professionale di inventari di dischi. Terza evoluzione del progetto, riscritta da zero con architettura client-server distribuita su LAN.
 
+> 📚 Documentazione completa: [`docs/README.md`](docs/README.md) — API, configurazione, database, setup, operatività (backup e ripristino), stato del progetto e problemi noti.
+
 ---
 
 ## Architettura
@@ -74,12 +76,18 @@ DiscotecV3/
 │   └── internal/
 │       ├── api/                    ← handlers REST
 │       │   ├── router.go
-│       │   ├── albums.go / artists.go / labels.go / inventory.go
+│       │   ├── releases.go / artists.go / labels.go / inventory.go
+│       │   ├── search.go           ← /search con fallback a 3 livelli
 │       │   ├── health.go
-│       │   └── internal.go         ← /internal/discogs-updated
-│       └── db/                     ← pool, models, repository
+│       │   └── internal.go         ← /internal/discogs-updated, /internal/audit/*
+│       ├── audit/                  ← audit log JSONL, archiviazione, scheduler backup
+│       ├── db/                     ← due pool (gestionale + discogs), modelli, repository
+│       ├── discogs/                ← client API Discogs
+│       ├── services/               ← LookupService (ricerca a 3 livelli)
+│       └── ws/                     ← WebSocket hub
 ├── client/                         ← Wails app (frontend Svelte)
-├── shared/                         ← tipi condivisi Go
+├── shared/                         ← tipi condivisi Go (vuoto)
+├── docs/                           ← documentazione (indice in docs/README.md)
 └── go.work                         ← workspace Go multi-modulo
 ```
 
@@ -97,24 +105,35 @@ Le interazioni con i database sfruttano un fallback a più livelli:
 
 | Endpoint | Descrizione |
 | --- | --- |
-| `GET /health` | Health check |
-| `GET/POST /albums` | Gestione album |
-| `GET/POST /artists` | Gestione artisti |
-| `GET/POST /labels` | Gestione etichette |
-| `GET/POST /inventory` | Gestione inventario |
-| `POST /internal/discogs-updated` | Notifica da discogs-import (download_started, import_completed, import_failed) |
+| `GET /health` | Health check DB + stato backup |
+| `GET/POST /releases`, `GET/DELETE /releases/{id}` | Catalogo (release complete) |
+| `GET/POST /artists`, `GET/DELETE /artists/{id}` | Artisti |
+| `GET/POST /labels`, `GET/DELETE /labels/{id}` | Etichette |
+| `GET/POST /inventory`, `GET/PUT/DELETE /inventory/{id}` | Inventario (`Mappa_Inventario`) |
+| `GET /search?barcode=…` / `?q=…` | Ricerca con fallback a 3 livelli |
+| `GET /ws?token=…&since=…` | WebSocket notifiche server → client |
+| `POST /internal/discogs-updated` | Notifica da discogs-import (solo localhost) |
+| `POST /internal/audit/archive`, `/internal/audit/clear` | Gestione manuale audit (solo localhost) |
+
+Dettagli, parametri ed esempi: [`docs/api.md`](docs/api.md).
 
 ---
 
 ## Variabili d'ambiente (`.env`)
 
 ```bash
-DISCOTEC_DB_URL=postgres://...              # gestionale_db
-DISCOGS_DB_URL=postgres://...      # discogs_db (read-only)
-DISCOGS_KEY=...                    # API key Discogs
+DB_URL=postgres://...              # gestionale_db (obbligatoria)
+DISCOGS_DB_URL=postgres://...      # discogs_db
+DISCOGS_TOKEN=...                  # token API Discogs
+WS_TOKEN=...                       # segreto WebSocket condiviso con i client
+AUDIT_LOG_DIR=...                  # file JSONL audit (disco separato)
+BACKUP_DIR=...                     # pg_dump (disco separato)
+PG_DUMP_CONN=postgres://...        # DSN per pg_dump
 IMPORT_DATA_DIR=/path/to/data      # directory dump Discogs
 SERVER_INTERNAL_URL=http://localhost:8080
 ```
+
+Elenco completo con default: [`docs/configurazione.md`](docs/configurazione.md). Template: [`server/.env.example`](server/.env.example).
 
 ---
 
@@ -124,29 +143,24 @@ SERVER_INTERNAL_URL=http://localhost:8080
 # Server
 cd server && go run ./cmd/server
 
-# Test integrazione (richiede DB)
-cd server && go test ./internal/db/ -v
+# Test integrazione: usare SEMPRE un DB di test (i test fanno TRUNCATE)
+cd server && DB_TEST_URL=postgres://.../gestionale_test go test ./internal/db/ -v
+
+# Client
+cd client && wails dev
 ```
+
+Guida completa: [`docs/setup-sviluppo.md`](docs/setup-sviluppo.md).
 
 ---
 
 ## Stato implementazione
 
-### Completato
+Fatti: schema e layer DB, API REST, ricerca a 3 livelli, client API Discogs, WebSocket hub, audit log, scheduler backup, daemon `discogs-import`, scheletro del client con topbar.
 
-- Schema PostgreSQL `discotec_db` — Album, Artisti, Etichette, Inventario
-- DB layer — pool pgx/v5, modelli Go, repository CRUD completo
-- API REST — tutti gli endpoint + `/internal/discogs-updated`
-- Test di integrazione su DB reale
-- `cmd/discogs-import` — daemon completo: download streaming, pipeline XML, upsert con savepoints, checkpoint, notifiche HTTP, graceful shutdown
+Da fare (principali): vendite, collegamento del client al server (oggi le schermate usano dati finti), carico magazzino, EAN interno, migrazione da V2.
 
-### Da fare
-
-- `internal/services/` — logica business: lookup Discogs (locale → API fallback), audit log
-- `internal/ws/` — WebSocket hub per notifiche real-time ai client
-- Audit log doppio: file 90gg + tabella DB
-- Job di archiviazione automatica (14:00 e 19:00)
-- Client Wails — interfaccia Svelte (scaffolding presente, UI da sviluppare)
+Dettaglio, problemi noti e decisioni aperte: [`docs/stato-e-lacune.md`](docs/stato-e-lacune.md).
 
 ---
 

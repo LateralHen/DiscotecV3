@@ -1,12 +1,89 @@
-﻿<Window x:Class="Discotec.Client.MainWindow"
+<Window x:Class="Discotec.Client.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        xmlns:local="clr-namespace:Discotec.Client"
-        mc:Ignorable="d"
-        Title="MainWindow" Height="450" Width="800">
-    <Grid>
+        Title="Discotec" Height="600" Width="900"
+        WindowStartupLocation="CenterScreen">
 
-    </Grid>
+    <Window.Resources>
+        <Style x:Key="HomeButton" TargetType="Button">
+            <Setter Property="Margin" Value="12"/>
+            <Setter Property="FontSize" Value="28"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Cursor" Value="Hand"/>
+        </Style>
+    </Window.Resources>
+
+    <DockPanel>
+        <!-- Barra in alto: nome app, postazione, stato server -->
+        <Border DockPanel.Dock="Top" Background="#1F2937" Padding="16,10">
+            <DockPanel>
+                <TextBlock Text="Discotec" Foreground="White" FontSize="20" FontWeight="Bold"
+                           VerticalAlignment="Center"/>
+
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding Station}" Foreground="#D1D5DB" FontSize="14"
+                               VerticalAlignment="Center" Margin="0,0,24,0"/>
+
+                    <Ellipse Width="12" Height="12" Margin="0,0,8,0" VerticalAlignment="Center">
+                        <Ellipse.Style>
+                            <Style TargetType="Ellipse">
+                                <Setter Property="Fill" Value="#F59E0B"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Connection.State}" Value="Connected">
+                                        <Setter Property="Fill" Value="#22C55E"/>
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding Connection.State}" Value="Disconnected">
+                                        <Setter Property="Fill" Value="#EF4444"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Ellipse.Style>
+                    </Ellipse>
+
+                    <TextBlock Foreground="White" FontSize="14" VerticalAlignment="Center">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Text"
+                                        Value="{Binding Connection.Attempt, StringFormat='Connessione in corso… ({0}/3)'}"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Connection.State}" Value="Connected">
+                                        <Setter Property="Text" Value="Connesso"/>
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding Connection.State}" Value="Disconnected">
+                                        <Setter Property="Text" Value="Server non raggiungibile"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+
+                    <!-- Bottone ↻: compare solo dopo 3 tentativi falliti -->
+                    <Button Click="OnRetryClick" ToolTip="Riprova a connetterti"
+                            Margin="10,0,0,0" Padding="6,2" VerticalAlignment="Center"
+                            FontFamily="Segoe MDL2 Assets" FontSize="14" Content="&#xE72C;"
+                            Foreground="White" Background="Transparent" BorderBrush="#6B7280"
+                            Cursor="Hand">
+                        <Button.Style>
+                            <Style TargetType="Button">
+                                <Setter Property="Visibility" Value="Collapsed"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Connection.State}" Value="Disconnected">
+                                        <Setter Property="Visibility" Value="Visible"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                    </Button>
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <!-- Homepage: 4 bottoni grandi -->
+        <UniformGrid Rows="2" Columns="2" Margin="24">
+            <Button Content="Vendita"   Tag="vendita"   Style="{StaticResource HomeButton}" Click="OnHomeButtonClick"/>
+            <Button Content="Ricerca"   Tag="ricerca"   Style="{StaticResource HomeButton}" Click="OnHomeButtonClick"/>
+            <Button Content="Magazzino" Tag="magazzino" Style="{StaticResource HomeButton}" Click="OnHomeButtonClick"/>
+            <Button Content="Modifica"  Tag="modifica"  Style="{StaticResource HomeButton}" Click="OnHomeButtonClick"/>
+        </UniformGrid>
+    </DockPanel>
 </Window>

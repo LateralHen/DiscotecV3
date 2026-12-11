@@ -31,7 +31,7 @@ client/screen v2/
 *.db
 *.sqlite
 .env
-client/config.json
+client/**/config.json
 
 # Backup fatti da server/scripts/test-con-backup.ps1 (contengono dati)
 server/backups-pre-test/

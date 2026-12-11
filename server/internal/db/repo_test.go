@@ -2,49 +2,50 @@ package db_test
 
 import (
 	"context"
-	"os"
 	"testing"
 	"time"
 
-	"github.com/joho/godotenv"
-
 	"discotec/server/internal/db"
+	"discotec/server/internal/testdb"
 )
 
 func setup(t *testing.T) (ctx context.Context, teardown func()) {
 	t.Helper()
-	_ = godotenv.Load("../../.env", ".env")
-
-	testURL := os.Getenv("DB_TEST_URL")
-	if testURL == "" {
-		testURL = os.Getenv("DB_URL")
-	}
-	if testURL == "" {
-		t.Fatal("DB_TEST_URL e DB_URL non impostate")
-	}
-	t.Setenv("DB_URL", testURL)
+	// Solo DB_TEST_URL, verificata: questo test fa TRUNCATE ... CASCADE.
+	testdb.URL(t)
 
 	ctx = context.Background()
 	if err := db.Open(ctx); err != nil {
 		t.Fatalf("db.Open: %v", err)
 	}
 
+	// Svuota anche all'inizio: altri test (es. internal/api) possono aver
+	// lasciato record nel DB di test.
+	truncateAll(t, ctx)
+
 	teardown = func() {
-		tables := []string{
-			"Mappa_Inventario",
-			"tracks", "release_identifiers", "release_formats",
-			"release_labels", "release_styles", "release_genres",
-			"release_artist_credits",
-			"releases", "artists", "labels",
-		}
-		for _, tbl := range tables {
-			if _, err := db.GestionalePool.Exec(ctx, "TRUNCATE "+tbl+" CASCADE"); err != nil {
-				t.Logf("teardown TRUNCATE %s: %v", tbl, err)
-			}
-		}
+		truncateAll(t, ctx)
 		db.Close()
 	}
 	return ctx, teardown
+}
+
+// truncateAll svuota le tabelle del gestionale. Viene chiamata solo dopo
+// testdb.URL, quindi sempre e soltanto sul database di test.
+func truncateAll(t *testing.T, ctx context.Context) {
+	t.Helper()
+	tables := []string{
+		"Mappa_Inventario",
+		"tracks", "release_identifiers", "release_formats",
+		"release_labels", "release_styles", "release_genres",
+		"release_artist_credits",
+		"releases", "artists", "labels",
+	}
+	for _, tbl := range tables {
+		if _, err := db.GestionalePool.Exec(ctx, "TRUNCATE "+tbl+" CASCADE"); err != nil {
+			t.Logf("TRUNCATE %s: %v", tbl, err)
+		}
+	}
 }
 
 func sampleRelease() db.ReleaseCompleto {

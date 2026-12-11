@@ -69,7 +69,7 @@ Il file del dump prende il nome dall'ora locale (`backup-AAAAMMGG-14.sql`, `back
 
 1. Prova a scrivere in `BACKUP_DIR`. Se non riesce usa `BACKUP_DIR_FALLBACK` (modalità **degraded**).
 2. `Flush`: file audit → tabella `audit_log`. Se fallisce, stop (file intatti).
-3. `pg_dump -f <dest>\backup-AAAAMMGG-HH.sql <PG_DUMP_CONN>` (SQL in chiaro). Se fallisce, stop.
+3. `pg_dump -f <dest>\backup-AAAAMMGG-HH.sql -d <PG_DUMP_CONN, o DB_URL se vuota>` (SQL in chiaro). Se fallisce, stop.
 4. Se in degraded: stop qui (i file audit restano, `last-backup.txt` non aggiornato).
 5. Altrimenti: `Clear` dei file audit, scrive `last-backup.txt`, sposta in `BACKUP_DIR` eventuali file rimasti nel fallback.
 

@@ -39,15 +39,15 @@ Fotografia del codice al **2026-12-04**, ricavata leggendo la repo. Sostituisce 
 
 ## 3. Problemi noti nel codice
 
-In ordine di importanza. Salvo dove indicato, sono solo documentati e non ancora corretti.
+In ordine di importanza. Salvo dove indicato, sono solo documentati e non ancora corretti. Le correzioni del 2026-12-11 non sono ancora committate.
 
-1. **I test possono svuotare il DB di produzione.** `internal/db/repo_test.go` fa `TRUNCATE ... CASCADE` e, senza `DB_TEST_URL`, usa `DB_URL`. Correzione suggerita: rifiutare di partire se `DB_TEST_URL` non è impostata, o se il nome del DB non contiene `test`.
+1. ~~**I test possono svuotare il DB di produzione.**~~ Corretto il 2026-12-11: i test su DB passano tutti da `internal/testdb`, che usa **solo** `DB_TEST_URL` (mai `DB_URL`). Se manca i test vengono saltati; se il nome del database non contiene `test` o coincide con quello di `DB_URL` il test fallisce prima di connettersi. In più `scripts/test-con-backup.ps1` fa un `pg_dump` del gestionale e del DB di test prima di lanciare la suite (vedi `setup-sviluppo.md` §6). Sistemati anche due test di `internal/api` che dipendevano da dati presenti nel DB (release 1, voce inventario 7).
 2. ~~**Orari dei backup in UTC.**~~ Corretto il 2026-12-04: lo scheduler usa l'ora locale (`time.Now()`), slot 14:00 e 19:00 locali come in `server/appunti.md`.
-3. **`PG_DUMP_CONN` non ricade su `DB_URL`** come dicono gli spec: se manca, `pg_dump` parte senza DSN e fallisce o salva il DB sbagliato.
-4. **Shutdown dell'importer su Windows.** `cmd.Process.Signal(syscall.SIGTERM)` non è supportato su Windows: il segnale fallisce e `discogs-import.exe` può restare in esecuzione dopo la chiusura del server. Correzione suggerita: `cmd.Process.Kill()` su Windows (il checkpoint rende l'interruzione sicura) oppure un canale di stop via HTTP.
-5. **Ricerca automatica del binario importer.** `findImportBin` cerca `discogs-import` senza `.exe`: su Windows serve impostare `DISCOGS_IMPORT_BIN`.
+3. ~~**`PG_DUMP_CONN` non ricade su `DB_URL`.**~~ Corretto il 2026-12-11: se `PG_DUMP_CONN` è vuota il server usa `DB_URL`; se mancano entrambe il backup viene annullato con un messaggio invece di lanciare `pg_dump` senza connessione.
+4. ~~**Shutdown dell'importer su Windows.**~~ Corretto il 2026-12-11: su Windows il server termina `discogs-import.exe` con `Kill()` (il checkpoint rende l'interruzione sicura); altrove manda SIGTERM e, se dopo 10 secondi il processo è ancora vivo, lo uccide (`cmd/server/stop_windows.go`, `stop_other.go`).
+5. ~~**Ricerca automatica del binario importer.**~~ Corretto il 2026-12-11: su Windows `findImportBin` cerca `discogs-import.exe` accanto all'eseguibile del server.
 6. **Default di percorso Linux** (`/tmp/discotec-audit`, `/var/discotec/backup-fallback`) su un target Windows.
-7. **WebSocket senza token.** Se `WS_TOKEN` è vuoto il log dice che le connessioni sono rifiutate, ma il confronto `"" == ""` le accetta.
+7. ~~**WebSocket senza token.**~~ Corretto il 2026-12-11: con `WS_TOKEN` vuoto `/ws` risponde sempre `401` (test `TestHandlerRejectsAllWhenTokenEmpty`).
 8. **`discogs_import_status` mai scritta.** Lo spec prevede che il server la legga all'avvio per recuperare notifiche perse; nessun codice ci scrive o legge.
 9. **Cancellare una release con inventario** fallisce con `500` per la FK su `Mappa_Inventario` (senza messaggio chiaro).
 10. **`PUT /inventory/{id}` sostituisce tutto**: un client che invia solo i campi modificati azzera gli altri.

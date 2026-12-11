@@ -2,20 +2,14 @@ package db_test
 
 import (
 	"context"
-	"os"
 	"testing"
 
-	"github.com/joho/godotenv"
-
 	"discotec/server/internal/db"
+	"discotec/server/internal/testdb"
 )
 
 func TestConnection(t *testing.T) {
-	_ = godotenv.Load("../../.env", ".env")
-
-	if os.Getenv("DB_URL") == "" {
-		t.Fatal("DB_URL non impostata")
-	}
+	testdb.URL(t)
 
 	ctx := context.Background()
 

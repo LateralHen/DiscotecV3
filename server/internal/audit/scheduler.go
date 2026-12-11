@@ -58,11 +58,11 @@ func MissedSlots(backupDir string, now time.Time) bool {
 
 // BackupConfig holds configuration for the backup scheduler.
 type BackupConfig struct {
-	Auditor         *Auditor
-	BackupDir       string
-	BackupFallback  string
-	PgDumpBin       string
-	PgDumpConn      string
+	Auditor        *Auditor
+	BackupDir      string
+	BackupFallback string
+	PgDumpBin      string
+	PgDumpConn     string
 }
 
 // RunScheduler starts the backup goroutine. It runs until ctx is cancelled.
@@ -97,12 +97,17 @@ func runBackup(ctx context.Context, cfg BackupConfig) {
 		return
 	}
 
+	if cfg.PgDumpConn == "" {
+		log.Printf("[backup] nessuna connessione per pg_dump (PG_DUMP_CONN e DB_URL vuote) — backup annullato")
+		return
+	}
+
 	dumpPath := filepath.Join(destDir, fmt.Sprintf("backup-%s.sql", time.Now().Format("20060102-15")))
 	bin := cfg.PgDumpBin
 	if bin == "" {
 		bin = "pg_dump"
 	}
-	cmd := exec.CommandContext(ctx, bin, "-f", dumpPath, cfg.PgDumpConn)
+	cmd := exec.CommandContext(ctx, bin, "-f", dumpPath, "-d", cfg.PgDumpConn)
 	cmd.Stdout = os.Stdout
 	cmd.Stderr = os.Stderr
 	if err := cmd.Run(); err != nil {

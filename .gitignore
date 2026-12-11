@@ -33,6 +33,9 @@ client/screen v2/
 .env
 client/config.json
 
+# Backup fatti da server/scripts/test-con-backup.ps1 (contengono dati)
+server/backups-pre-test/
+
 # Worktrees
 .worktrees/
 

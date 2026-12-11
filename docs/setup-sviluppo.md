@@ -75,7 +75,7 @@ go build -o bin/server.exe ./cmd/server
 go build -o bin/discogs-import.exe ./cmd/discogs-import
 ```
 
-Tenere i due `.exe` nella **stessa cartella**: il server cerca `discogs-import` accanto al proprio eseguibile. Su Windows, se il binario si chiama `discogs-import.exe`, conviene impostare `DISCOGS_IMPORT_BIN` col percorso completo (la ricerca automatica cerca il nome senza estensione).
+Tenere i due `.exe` nella **stessa cartella**: il server cerca `discogs-import.exe` (su Windows) o `discogs-import` accanto al proprio eseguibile.
 
 ### Importer da solo
 
@@ -110,23 +110,37 @@ Note:
 
 ## 6. Test
 
+Modo consigliato (PowerShell, dalla cartella `server`): backup e poi test.
+
+```powershell
+.\scripts\test-con-backup.ps1
+.\scripts\test-con-backup.ps1 -Pacchetti ./internal/db/ -Run TestArtist -Dettagli
+```
+
+Lo script legge `server\.env`, si ferma se `DB_TEST_URL` manca o non punta a un DB con `test` nel nome, fa `pg_dump` (formato custom) del gestionale (`DB_URL`) e del DB di test in `server\backups-pre-test\AAAAMMGG-HHMMSS\` (ignorata da git; `TEST_BACKUP_DIR` per cambiarla), tiene gli ultimi 10 backup (`TEST_BACKUP_KEEP`) e poi lancia `go test -p 1 -count=1`. Se un dump fallisce i test non partono. `pg_dump.exe` viene cercato in `PG_DUMP_BIN`, nel `PATH` e in `C:\Program Files\PostgreSQL\*\bin`.
+
+Per ripristinare un dump: `pg_restore --clean --if-exists -d "<connessione>" <file>.dump`.
+
+A mano:
+
 ```bash
 cd server
-go test ./internal/audit/ ./internal/ws/ ./internal/services/   # unit, nessun DB
-DB_TEST_URL=postgres://discotec:PASSWORD@localhost:5432/gestionale_test go test ./internal/db/ ./internal/api/ -v
-cd ../client && go test ./...
+go test ./internal/audit/ ./internal/ws/ ./internal/services/ ./internal/testdb/   # unit, nessun DB
+DB_TEST_URL=postgres://discotec:PASSWORD@localhost:5432/gestionale_test go test -p 1 ./internal/db/ ./internal/api/ -v
 ```
+
+`DB_TEST_URL` può stare anche in `server/.env`. Il DB di test va creato una volta e con lo schema applicato (`createdb gestionale_test`, poi `psql -d gestionale_test -f internal/db/schema_postgres.sql`). Usare `-p 1`: `internal/db` e `internal/api` condividono lo stesso DB e in parallelo si pestano i piedi.
 
 | Package | Tipo | Requisiti |
 | --- | --- | --- |
 | `internal/audit` | unit (filesystem temporaneo) | — |
 | `internal/ws` | unit (`httptest`) | — |
 | `internal/services` | unit con mock | — |
-| `internal/db` | integrazione | DB con schema applicato. `TestConnection` usa **solo** `DB_URL` e fallisce se manca |
-| `internal/api` | integrazione | Saltati se non c'è un DB |
-| `client` | unit (`readConfigFrom`) | — |
+| `internal/testdb` | unit (controlli sulla `DB_TEST_URL`) | — |
+| `internal/db` | integrazione | `DB_TEST_URL` con schema applicato, altrimenti saltati |
+| `internal/api` | integrazione | `DB_TEST_URL`, altrimenti saltati |
 
-> ⚠️ **Pericolo dati.** I test in `internal/db/repo_test.go` fanno `TRUNCATE ... CASCADE` su tutte le tabelle del gestionale a fine test; quelli in `internal/api/audit_handler_test.go` scrivono record di prova (es. release 42 "Test") senza ripulirli. Entrambi usano `DB_TEST_URL` e, **se non è impostata, ricadono su `DB_URL`**, che nel `.env` punta al gestionale vero. Sulla macchina della cassa non lanciare mai `go test ./...` senza `DB_TEST_URL` verso un DB di test.
+> 🔒 **Protezione dati.** I test di `internal/db` fanno `TRUNCATE ... CASCADE` sulle tabelle del gestionale (all'inizio e alla fine) e quelli di `internal/api` scrivono record di prova. Dal 2026-12-11 passano tutti da `internal/testdb`: usano **solo** `DB_TEST_URL`, mai `DB_URL`, e si rifiutano di partire se il nome del database non contiene `test` o coincide con quello di `DB_URL`. Ogni nuovo test che tocca PostgreSQL deve chiamare `testdb.URL(t)` prima di `db.Open`.
 
 ---
 

@@ -8,6 +8,7 @@ import (
 	"os/exec"
 	"os/signal"
 	"path/filepath"
+	"runtime"
 	"syscall"
 	"time"
 
@@ -52,7 +53,7 @@ func main() {
 
 	wsToken := os.Getenv("WS_TOKEN")
 	if wsToken == "" {
-		log.Println("[ws] WS_TOKEN non impostato: connessioni WS rifiutate")
+		log.Println("[ws] WS_TOKEN non impostato: tutte le connessioni WS verranno rifiutate")
 	}
 	hub := ws.New()
 
@@ -96,12 +97,17 @@ func main() {
 	go spawnImporter(ctx)
 
 	if backupDir != "" {
+		pgDumpConn := os.Getenv("PG_DUMP_CONN")
+		if pgDumpConn == "" {
+			pgDumpConn = os.Getenv("DB_URL")
+			log.Println("[backup] PG_DUMP_CONN non impostata: uso DB_URL")
+		}
 		go audit.RunScheduler(ctx, audit.BackupConfig{
 			Auditor:        auditor,
 			BackupDir:      backupDir,
 			BackupFallback: backupFallback,
 			PgDumpBin:      os.Getenv("PG_DUMP_BIN"),
-			PgDumpConn:     os.Getenv("PG_DUMP_CONN"),
+			PgDumpConn:     pgDumpConn,
 		})
 	} else {
 		log.Println("[backup] BACKUP_DIR non impostato: scheduler backup disabilitato")
@@ -121,7 +127,11 @@ func findImportBin() string {
 		return bin
 	}
 	if exe, err := os.Executable(); err == nil {
-		candidate := filepath.Join(filepath.Dir(exe), "discogs-import")
+		name := "discogs-import"
+		if runtime.GOOS == "windows" {
+			name += ".exe"
+		}
+		candidate := filepath.Join(filepath.Dir(exe), name)
 		if _, err := os.Stat(candidate); err == nil {
 			return candidate
 		}
@@ -153,8 +163,7 @@ func spawnImporter(ctx context.Context) {
 				}
 				log.Printf("[importer] uscito: %v", err)
 			case <-ctx.Done():
-				cmd.Process.Signal(syscall.SIGTERM)
-				<-done
+				stopImporter(cmd.Process, done)
 				return
 			}
 		}
@@ -169,4 +178,26 @@ func spawnImporter(ctx context.Context) {
 			return
 		}
 	}
+}
+
+// importerGrace è quanto aspettiamo che l'importer esca da solo prima di ucciderlo.
+const importerGrace = 10 * time.Second
+
+// stopImporter ferma l'importer e attende che il processo sia terminato.
+// Su Windows SIGTERM non esiste: requestStop uccide direttamente il processo
+// (il checkpoint dell'importer rende sicura l'interruzione). Altrove manda
+// SIGTERM e, se dopo importerGrace il processo è ancora vivo, lo uccide.
+func stopImporter(p *os.Process, done <-chan error) {
+	if err := requestStop(p); err != nil {
+		log.Printf("[importer] stop: %v — kill forzato", err)
+		_ = p.Kill()
+	}
+	select {
+	case <-done:
+	case <-time.After(importerGrace):
+		log.Printf("[importer] non risponde dopo %v — kill forzato", importerGrace)
+		_ = p.Kill()
+		<-done
+	}
+	log.Println("[importer] fermato")
 }

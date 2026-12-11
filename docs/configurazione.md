@@ -21,14 +21,14 @@ Caricato con `godotenv` dalla **directory di lavoro** del processo. Il file è i
 | Variabile | Obbligatoria | Default | Uso |
 | --- | --- | --- | --- |
 | `SERVER_ADDR` | no | `:8080` | Indirizzo di ascolto HTTP |
-| `WS_TOKEN` | consigliata | — | Segreto condiviso per `/ws`. Deve coincidere con `ws_token` nel `config.json` dei client |
+| `WS_TOKEN` | consigliata | — | Segreto condiviso per `/ws`. Deve coincidere con `ws_token` nel `config.json` dei client. Se vuota `/ws` rifiuta tutte le connessioni |
 
 ### Discogs
 
 | Variabile | Obbligatoria | Default | Uso |
 | --- | --- | --- | --- |
 | `DISCOGS_TOKEN` | no | — | Personal access token Discogs (header `Authorization: Discogs token=...`). Se manca il livello 3 (API) è disabilitato |
-| `DISCOGS_IMPORT_BIN` | no | `discogs-import` accanto all'eseguibile del server, altrimenti nel `PATH` | Percorso del daemon importer lanciato come sottoprocesso |
+| `DISCOGS_IMPORT_BIN` | no | `discogs-import.exe` (Windows) o `discogs-import` accanto all'eseguibile del server, altrimenti nel `PATH` | Percorso del daemon importer lanciato come sottoprocesso |
 
 > `DISCOGS_KEY` è usata solo dallo script Python di prova `server/cmd/discogs-import/request.py`.
 
@@ -40,7 +40,15 @@ Caricato con `godotenv` dalla **directory di lavoro** del processo. Il file è i
 | `BACKUP_DIR` | consigliata | — | Cartella dei `pg_dump` + `last-backup.txt` (disco separato). **Se vuota lo scheduler backup non parte** |
 | `BACKUP_DIR_FALLBACK` | no | `/var/discotec/backup-fallback` | Usata se `BACKUP_DIR` non è scrivibile |
 | `PG_DUMP_BIN` | no | `pg_dump` | Percorso di `pg_dump.exe` se non è nel `PATH` |
-| `PG_DUMP_CONN` | **sì se `BACKUP_DIR` è impostata** | — | DSN passato a `pg_dump`. Il codice **non** ricade su `DB_URL`: se vuota, `pg_dump` userà le variabili `PG*`/default di sistema |
+| `PG_DUMP_CONN` | no | `DB_URL` | DSN passato a `pg_dump`. Se vuota si usa `DB_URL`; se mancano entrambe il backup viene annullato |
+
+### Test
+
+| Variabile | Obbligatoria | Default | Uso |
+| --- | --- | --- | --- |
+| `DB_TEST_URL` | per i test su DB | — | DSN del database di test. Il nome deve contenere `test` e non può coincidere con `DB_URL`. Se manca i test su DB vengono saltati |
+| `TEST_BACKUP_DIR` | no | `server\backups-pre-test` | Dove `scripts/test-con-backup.ps1` salva i dump prima dei test |
+| `TEST_BACKUP_KEEP` | no | `10` | Quanti backup pre-test tenere |
 
 > ⚠️ I default `/tmp/...` e `/var/...` sono percorsi Linux. Sul target Windows 10 impostare sempre percorsi espliciti (es. `D:\discotec\audit`).
 

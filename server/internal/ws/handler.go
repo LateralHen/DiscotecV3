@@ -9,9 +9,10 @@ import (
 )
 
 // Handler returns an http.HandlerFunc that handles WebSocket upgrade.
+// Con token vuoto (WS_TOKEN non impostato) rifiuta tutte le connessioni.
 func Handler(hub *Hub, token string) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Query().Get("token") != token {
+		if token == "" || r.URL.Query().Get("token") != token {
 			http.Error(w, "unauthorized", http.StatusUnauthorized)
 			return
 		}

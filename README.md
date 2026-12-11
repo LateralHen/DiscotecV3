@@ -128,7 +128,7 @@ DISCOGS_TOKEN=...                  # token API Discogs
 WS_TOKEN=...                       # segreto WebSocket condiviso con i client
 AUDIT_LOG_DIR=...                  # file JSONL audit (disco separato)
 BACKUP_DIR=...                     # pg_dump (disco separato)
-PG_DUMP_CONN=postgres://...        # DSN per pg_dump
+PG_DUMP_CONN=postgres://...        # DSN per pg_dump (se vuota usa DB_URL)
 IMPORT_DATA_DIR=/path/to/data      # directory dump Discogs
 SERVER_INTERNAL_URL=http://localhost:8080
 ```
@@ -143,8 +143,8 @@ Elenco completo con default: [`docs/configurazione.md`](docs/configurazione.md).
 # Server
 cd server && go run ./cmd/server
 
-# Test integrazione: usare SEMPRE un DB di test (i test fanno TRUNCATE)
-cd server && DB_TEST_URL=postgres://.../gestionale_test go test ./internal/db/ -v
+# Test con backup automatico prima (PowerShell; richiede DB_TEST_URL, vedi docs/setup-sviluppo.md)
+cd server && .\scripts\test-con-backup.ps1
 
 # Client
 cd client && wails dev

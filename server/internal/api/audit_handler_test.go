@@ -6,14 +6,13 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
-	"os"
+	"strconv"
 	"sync"
 	"testing"
 
-	"github.com/joho/godotenv"
-
 	"discotec/server/internal/audit"
 	"discotec/server/internal/db"
+	"discotec/server/internal/testdb"
 )
 
 // fakeAuditor captures Log calls for assertions.
@@ -48,15 +47,8 @@ func (f *fakeAuditor) count() int {
 
 func requireDB(t *testing.T) {
 	t.Helper()
-	_ = godotenv.Load("../../.env", ".env")
-	testURL := os.Getenv("DB_TEST_URL")
-	if testURL == "" {
-		testURL = os.Getenv("DB_URL")
-	}
-	if testURL == "" {
-		t.Skip("DB_TEST_URL e DB_URL non impostate — test saltato")
-	}
-	t.Setenv("DB_URL", testURL)
+	// Solo DB_TEST_URL, verificata: questi test scrivono record di prova.
+	testdb.URL(t)
 	if err := db.Open(context.Background()); err != nil {
 		t.Skipf("db.Open fallito: %v — test saltato", err)
 	}
@@ -127,8 +119,19 @@ func TestHandleUpsertEtichetta_LogsAuditEntry(t *testing.T) {
 	}
 }
 
+// ensureRelease crea la release di prova referenziata dall'inventario (FK),
+// così i test non dipendono da dati già presenti nel database.
+func ensureRelease(t *testing.T, id int64) {
+	t.Helper()
+	rel := db.ReleaseCompleto{Release: db.Release{ReleaseID: id, Title: "Test"}}
+	if err := db.UpsertReleaseCompleto(context.Background(), rel); err != nil {
+		t.Fatalf("prerequisito release %d: %v", id, err)
+	}
+}
+
 func TestHandleCreateVoceInventario_LogsAuditEntry(t *testing.T) {
 	requireDB(t)
+	ensureRelease(t, 1)
 	fa := &fakeAuditor{}
 	body, _ := json.Marshal(map[string]any{"release_id": 1, "qty": 2})
 	req := httptest.NewRequest("POST", "/inventory", bytes.NewReader(body))
@@ -157,9 +160,16 @@ func newRequestWithPathValue(method, path, key, val string, body []byte) *http.R
 
 func TestHandleUpdateVoceInventario_LogsAuditEntry(t *testing.T) {
 	requireDB(t)
+	ensureRelease(t, 1)
+	rid := int64(1)
+	id, err := db.CreateVoceInventario(context.Background(), db.VoceInventario{ReleaseID: &rid, Giacenza: 1})
+	if err != nil {
+		t.Fatalf("prerequisito voce inventario: %v", err)
+	}
+	idStr := strconv.FormatInt(id, 10)
 	fa := &fakeAuditor{}
-	body, _ := json.Marshal(map[string]any{"qty": 5})
-	req := newRequestWithPathValue("PUT", "/inventory/7", "id", "7", body)
+	body, _ := json.Marshal(map[string]any{"release_id": 1, "qty": 5})
+	req := newRequestWithPathValue("PUT", "/inventory/"+idStr, "id", idStr, body)
 	req.Header.Set("Content-Type", "application/json")
 	w := httptest.NewRecorder()
 

@@ -26,6 +26,20 @@ func TestHandlerUnauthorized(t *testing.T) {
 	}
 }
 
+func TestHandlerRejectsAllWhenTokenEmpty(t *testing.T) {
+	hub := ws.New()
+	handler := ws.Handler(hub, "")
+
+	for _, url := range []string{"/ws", "/ws?token=", "/ws?token=qualsiasi"} {
+		req := httptest.NewRequest(http.MethodGet, url, nil)
+		rec := httptest.NewRecorder()
+		handler(rec, req)
+		if rec.Code != http.StatusUnauthorized {
+			t.Errorf("token vuoto, URL %s: expected 401, got %d", url, rec.Code)
+		}
+	}
+}
+
 func TestHandlerUpgradesOnValidToken(t *testing.T) {
 	hub := ws.New()
 	srv := httptest.NewServer(ws.Handler(hub, "secret"))

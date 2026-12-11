@@ -45,3 +45,8 @@ CLAUDE.md
 .obsidian/
 .trash/
 *.code-workspace
+
+# Visual Studio / .NET
+obj/
+.vs/
+*.user

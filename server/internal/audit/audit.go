@@ -18,8 +18,12 @@ import (
 type Action string
 
 const (
-	UPDATE Action = "UPDATE"
-	DELETE Action = "DELETE"
+	UPDATE    Action = "UPDATE"
+	DELETE    Action = "DELETE"
+	CREATE    Action = "CREATE"
+	VENDITA   Action = "VENDITA"
+	CARICO    Action = "CARICO"
+	RETTIFICA Action = "RETTIFICA"
 )
 
 type Entry struct {

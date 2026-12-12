@@ -33,6 +33,11 @@ func main() {
 	}
 	defer db.Close()
 
+	if err := db.EnsureSchema(ctx); err != nil {
+		log.Fatalf("[main] schema: %v", err)
+	}
+	log.Println("[db:gestionale] tabelle V3 pronte")
+
 	if err := db.OpenDiscogs(ctx); err != nil {
 		log.Printf("[main] discogs DB: %v", err)
 	}
